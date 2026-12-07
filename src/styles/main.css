@@ -1,0 +1,251 @@
+:root {
+  --bg-void: #060608;
+  --crimson-core: #e11d2e;
+  --crimson-bright: #ff3b1f;
+  --crimson-deep: #7f0d16;
+  --text-muted: #52525b;
+  --pill-bg: rgba(14, 14, 18, 0.72);
+  --pill-border: rgba(255, 255, 255, 0.16);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg-void);
+  color: #f4f4f5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+}
+
+body.scroll-locked {
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+.identity-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 48%, #120709 0%, #070608 55%, #040405 100%);
+}
+
+/* Oversized DEVELOPER typography behind the portrait */
+.bg-typography {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bg-typography.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.bg-word {
+  font-family: 'Anton', Impact, sans-serif;
+  font-size: clamp(5.5rem, 20.5vw, 24rem);
+  line-height: 0.88;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: linear-gradient(
+    180deg,
+    rgba(138, 138, 148, 0.42) 0%,
+    rgba(72, 72, 80, 0.2) 56%,
+    rgba(6, 6, 8, 0) 96%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: filter 0.8s ease;
+}
+
+.bg-typography.is-crimson .bg-word {
+  background: linear-gradient(
+    180deg,
+    rgba(235, 36, 48, 0.92) 0%,
+    rgba(175, 20, 28, 0.56) 52%,
+    rgba(8, 6, 8, 0) 95%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* WebGL canvas */
+.webgl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 2;
+}
+
+/* Subtle film grain */
+.film-grain {
+  position: absolute;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.045;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 0.5px, transparent 0.5px);
+  background-size: 3px 3px;
+  animation: grainShift 0.35s steps(4) infinite;
+}
+
+@keyframes grainShift {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-1%, 1%);
+  }
+  50% {
+    transform: translate(1%, -1%);
+  }
+  75% {
+    transform: translate(-0.5%, -0.5%);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* Preloader percentage */
+.preloader-ui {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.preloader-ui.is-hidden {
+  opacity: 0;
+}
+
+.preloader-percent {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  color: rgba(255, 110, 90, 0.92);
+  text-shadow: 0 0 12px rgba(225, 29, 46, 0.65);
+}
+
+/* Minimalist pill-shaped REVEAL button */
+.reveal-btn {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(1.5rem, 4.5vh, 3rem);
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 0.62rem 1.65rem;
+  border-radius: 9999px;
+  border: 1px solid var(--pill-border);
+  background: var(--pill-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f4f4f5;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 0.5s ease, transform 0.3s ease, border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.reveal-btn:hover:not(:disabled) {
+  border-color: rgba(255, 75, 55, 0.65);
+  box-shadow: 0 0 22px rgba(225, 29, 46, 0.32);
+  transform: translateX(-50%) translateY(-1px);
+}
+
+.reveal-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.reveal-btn.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(10px);
+}
+
+/* Fallback / Missing assets overlay */
+.fallback-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(6, 6, 8, 0.92);
+}
+
+.fallback-overlay.is-hidden {
+  display: none;
+}
+
+.fallback-card {
+  max-width: 32rem;
+  padding: 1.75rem 2rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(225, 29, 46, 0.35);
+  background: rgba(16, 12, 14, 0.9);
+  font-family: 'Space Mono', monospace;
+}
+
+.fallback-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #ff4b37;
+  margin-bottom: 0.75rem;
+}
+
+.fallback-message {
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: #d4d4d8;
+  white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-grain {
+    animation: none;
+  }
+  .bg-typography,
+  .reveal-btn {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Akash Yadav</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/assets/index-BB-Y5Aqz.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Y4FWE60H.css">
+  </head>
+  <body class="scroll-locked">
+    <main id="identity-stage" class="identity-stage" aria-label="Cinematic Digital Identity Reveal">
+      <!-- Background oversized Anton typography -->
+      <div id="bg-typography" class="bg-typography" aria-hidden="true">
+        <span class="bg-word">DEVELOPER</span>
+      </div>
+
+      <!-- WebGL Canvas -->
+      <canvas id="webgl-canvas" class="webgl-canvas"></canvas>
+
+      <!-- Subtle film grain overlay -->
+      <div class="film-grain" aria-hidden="true"></div>
+
+      <!-- Preloader percentage (ring is rendered in WebGL) -->
+      <div id="preloader-ui" class="preloader-ui" role="status" aria-live="polite">
+        <span id="preloader-percent" class="preloader-percent">0%</span>
+      </div>
+
+      <!-- Minimalist pill-shaped REVEAL / BACK TO DOTS button -->
+      <button
+        id="reveal-btn"
+        class="reveal-btn is-hidden"
+        type="button"
+        aria-label="Reveal portrait"
+      >
+        <span class="reveal-btn-label">REVEAL</span>
+      </button>
+
+      <!-- Missing assets / WebGL fallback notice -->
+      <div id="fallback-overlay" class="fallback-overlay is-hidden" role="alert">
+        <div class="fallback-card">
+          <p id="fallback-title" class="fallback-title">ASSETS REQUIRED</p>
+          <p id="fallback-message" class="fallback-message"></p>
+        </div>
+      </div>
+    </main>
+
+    <!-- PHASE 02: Spider-Man Portfolio Entrance (rendered behind Interface 01) -->
+    <section id="interface-02" class="interface-02 is-hidden" aria-label="Portfolio Entrance">
+      <div class="i2-bg-glow" aria-hidden="true"></div>
+      <div class="i2-circle-disc" aria-hidden="true"></div>
+      <div class="i2-circle-ring" aria-hidden="true"></div>
+      <div class="film-grain" aria-hidden="true"></div>
+
+      <!-- Animated GLSL Ivory Energy Beam -->
+      <canvas id="energy-beam-canvas" class="i2-beam-canvas" aria-hidden="true"></canvas>
+
+      <!-- Spider-Man Hand (uses /assets/spiderman-hand.png if provided, or clean fallback) -->
+      <div id="i2-hand-wrap" class="i2-hand-wrap">
+        <img
+          id="i2-hand-img"
+          class="i2-hand-img"
+          src="/assets/spiderman-hand.png"
+          alt="Spider-Man web-shooting hand"
+        />
+      </div>
+
+      <!-- Decorative Header Bar -->
+      <header class="i2-nav" aria-hidden="true">
+        <span class="i2-logo i2-glitch">ERROR_404</span>
+        <span class="i2-nav-center">NOT A BUG. A FEATURE.</span>
+        <span class="i2-access-badge">ACCESS GRANTED</span>
+      </header>
+
+      <!-- Left-side Typography -->
+      <div class="i2-hero-left">
+        <div class="i2-eyebrow-row">
+          <span class="i2-status-dot" aria-hidden="true"></span>
+          <span class="i2-eyebrow">SYSTEM STATUS: UNHINGED</span>
+          <span class="i2-eyebrow-line" aria-hidden="true"></span>
+        </div>
+        <h1 class="i2-headline i2-glitch">
+          <span class="i2-headline-line">404: NORMAL</span>
+          <span class="i2-headline-line">NOT FOUND.</span>
+        </h1>
+        <p class="i2-subtitle">Conventional was never part of the plan.</p>
+      </div>
+
+      <!-- Right-side Status Indicators -->
+      <aside class="i2-features" aria-label="System Metrics">
+        <div class="i2-feature-item">
+          <span class="i2-feature-icon" aria-hidden="true">✦</span>
+          <span class="i2-feature-text">Logic: Optional</span>
+        </div>
+        <div class="i2-feature-sep" aria-hidden="true"></div>
+        <div class="i2-feature-item">
+          <span class="i2-feature-icon" aria-hidden="true">◈</span>
+          <span class="i2-feature-text">Chaos: Controlled</span>
+        </div>
+        <div class="i2-feature-sep" aria-hidden="true"></div>
+        <div class="i2-feature-item">
+          <span class="i2-feature-icon" aria-hidden="true">❖</span>
+          <span class="i2-feature-text">Curiosity: Unlimited</span>
+        </div>
+      </aside>
+
+      <!-- Bottom Bar -->
+      <footer class="i2-bottom-bar" aria-hidden="true">
+        <span class="i2-bottom-left">Built different. Literally.</span>
+        <span class="i2-bottom-center">EXPECT THE UNEXPECTED</span>
+        <span class="i2-bottom-right">Proceed at your own curiosity. ↓</span>
+      </footer>
+    </section>
+
+    <!-- Glass Shatter Transition Canvas -->
+    <canvas id="shatter-canvas" class="shatter-canvas is-hidden" aria-hidden="true"></canvas>
+
+    <!-- PHASE 03: Kinetic Typography & Particle Universe -->
+    <section id="interface-03" class="interface-03 is-hidden" aria-label="Portfolio Entrance">
+      <canvas id="i3-starfield-canvas" class="i3-starfield-canvas" aria-hidden="true"></canvas>
+      <div id="i3-white-dot" class="i3-white-dot" aria-hidden="true"></div>
+      <div id="i3-kinetic-word" class="i3-kinetic-word" aria-live="polite"></div>
+
+      <!-- Interface 03 Chrome (fades in after portrait formation completes) -->
+      <div id="i3-chrome" class="i3-chrome">
+        <header class="i3-nav">
+          <a href="#home" class="i3-monogram">AY.</a>
+          <nav class="i3-nav-links" aria-label="Portfolio sections">
+            <a href="#home" class="is-active">Home</a>
+            <a href="#about">About</a>
+            <a href="#skills">Skills</a>
+            <a href="#projects">Projects</a>
+            <a href="#contact">Contact</a>
+          </nav>
+          <a href="#resume" class="i3-resume-btn">
+            <span>Resume</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </header>
+
+        <div class="i3-side-left">
+          <div class="i3-avail-row">
+            <span class="i3-green-dot" aria-hidden="true"></span>
+            <span class="i3-avail-text">AVAILABLE FOR OPPORTUNITIES</span>
+          </div>
+          <h2 class="i3-name">AKASH YADAV</h2>
+          <p class="i3-role">Developer / AI &amp; ML Enthusiast</p>
+          <p class="i3-quote">“Curiosity is my default setting. Building is my response.”</p>
+        </div>
+
+        <aside class="i3-side-right" aria-label="Current mode">
+          <span class="i3-mode-label">CURRENT MODE</span>
+          <div class="i3-mode-list">
+            <span>BUILDING.</span>
+            <span>BREAKING.</span>
+            <span>EVOLVING.</span>
+          </div>
+          <span class="i3-section-index">01 — THE INTRODUCTION</span>
+        </aside>
+
+        <footer class="i3-bottom-bar">
+          <div class="i3-bottom-left">
+            <span class="i3-bottom-title">Creative Developer</span>
+            <span class="i3-bottom-sub">“Not just code. An experience.”</span>
+          </div>
+          <span class="i3-scroll-hint">SCROLL TO EXPLORE ↓</span>
+          <div class="i3-socials">
+            <a href="https://github.com/akashyadav" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <a href="https://linkedin.com/in/akashyadav" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+          </div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- PHASE 04: Cosmic Descent & About Me 3D House -->
+    <section id="interface-04" class="interface-04 is-hidden" aria-label="About Me">
+      <canvas id="i4-cosmic-canvas" class="i4-cosmic-canvas" aria-hidden="true"></canvas>
+
+      <button id="i4-skip-btn" class="i4-skip-btn" type="button">
+        Skip Cinematic →
+      </button>
+
+      <!-- Volumetric Torch Light Mask & Editorial About Me Content (Right Side) -->
+      <div id="i4-about-panel" class="i4-about-panel">
+        <div id="i4-torch-glow" class="i4-torch-glow" aria-hidden="true"></div>
+        <div id="i4-about-content" class="i4-about-content"></div>
+      </div>
+    </section>
+
+  </body>
+</html>

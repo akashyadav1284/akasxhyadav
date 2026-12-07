@@ -1,0 +1,315 @@
+.interface-03 {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 40;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.055) 0%, #030305 55%, #000000 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+
+.interface-03.is-hidden {
+  display: none;
+}
+
+.interface-03.is-active {
+  display: flex;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.i3-starfield-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.i3-white-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.9), 0 0 60px rgba(255, 255, 255, 0.45);
+  transform: translate(-50%, -60vh);
+  z-index: 3;
+  opacity: 0;
+}
+
+.i3-kinetic-word {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: clamp(0.05em, 0.4vw, 0.12em);
+  font-family: 'Anton', Impact, sans-serif;
+  font-size: clamp(3.6rem, 13.5vw, 13rem);
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.i3-letter {
+  display: inline-block;
+  background: linear-gradient(180deg, #ffffff 0%, #d4d4d8 48%, #4b5563 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  will-change: transform, opacity;
+}
+
+.i3-letter-space {
+  display: inline-block;
+  width: 0.3em;
+}
+
+/* Interface 03 Chrome */
+.i3-chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1s ease;
+  font-family: 'Space Mono', monospace;
+  color: #e4e4e7;
+}
+
+.i3-chrome.is-visible {
+  opacity: 1;
+}
+
+.i3-chrome a {
+  pointer-events: auto;
+}
+
+.i3-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(1.25rem, 3vw, 2rem) clamp(1.5rem, 4.5vw, 4rem);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.i3-monogram {
+  font-family: 'Anton', sans-serif;
+  font-size: 1.45rem;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.i3-nav-links {
+  display: flex;
+  gap: clamp(1.2rem, 3vw, 2.8rem);
+}
+
+.i3-nav-links a {
+  position: relative;
+  color: rgba(228, 228, 231, 0.65);
+  text-decoration: none;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: color 0.25s ease;
+}
+
+.i3-nav-links a:hover,
+.i3-nav-links a.is-active {
+  color: #ffffff;
+}
+
+.i3-nav-links a.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 1px;
+  background: #ffffff;
+}
+
+.i3-resume-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.48rem 1.1rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.i3-resume-btn:hover {
+  background: #ffffff;
+  color: #000000;
+}
+
+.i3-side-left {
+  position: absolute;
+  left: clamp(1.5rem, 4.5vw, 4rem);
+  top: 28%;
+  max-width: 22rem;
+}
+
+.i3-avail-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: rgba(228, 228, 231, 0.75);
+}
+
+.i3-green-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+  animation: i3PulseGreen 1.8s ease-in-out infinite;
+}
+
+@keyframes i3PulseGreen {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+.i3-name {
+  margin-top: 0.75rem;
+  font-family: 'Anton', sans-serif;
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  letter-spacing: 0.03em;
+  color: #ffffff;
+}
+
+.i3-role {
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  color: rgba(212, 212, 216, 0.85);
+}
+
+.i3-quote {
+  margin-top: 0.9rem;
+  font-size: 0.74rem;
+  line-height: 1.6;
+  color: rgba(161, 161, 170, 0.9);
+}
+
+.i3-side-right {
+  position: absolute;
+  right: clamp(1.5rem, 4.5vw, 4rem);
+  top: 28%;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.i3-mode-label {
+  font-size: 0.64rem;
+  letter-spacing: 0.22em;
+  color: rgba(161, 161, 170, 0.8);
+}
+
+.i3-mode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-family: 'Anton', sans-serif;
+  font-size: clamp(1.3rem, 2.2vw, 1.85rem);
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.i3-section-index {
+  margin-top: 0.5rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: rgba(161, 161, 170, 0.75);
+}
+
+.i3-bottom-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(1.25rem, 3vh, 2rem);
+  padding: 0 clamp(1.5rem, 4.5vw, 4rem);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+}
+
+.i3-bottom-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.i3-bottom-title {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.i3-bottom-sub {
+  color: rgba(161, 161, 170, 0.85);
+}
+
+.i3-scroll-hint {
+  color: rgba(228, 228, 231, 0.7);
+  letter-spacing: 0.22em;
+  animation: i3ScrollBob 2.2s ease-in-out infinite;
+}
+
+@keyframes i3ScrollBob {
+  0%, 100% { transform: translateY(0); opacity: 0.65; }
+  50% { transform: translateY(3px); opacity: 1; }
+}
+
+.i3-socials {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.i3-socials a {
+  color: rgba(228, 228, 231, 0.82);
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+
+.i3-socials a:hover {
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .i3-nav-links,
+  .i3-side-right,
+  .i3-scroll-hint {
+    display: none;
+  }
+  .i3-side-left {
+    top: 16%;
+  }
+}
