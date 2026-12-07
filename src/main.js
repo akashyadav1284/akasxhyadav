@@ -1,5 +1,6 @@
 import './styles/interface02.css';
 import './styles/interface03.css';
+import './styles/aboutMuseum.css';
 import { AnimationStates, AnimationStateManager } from './core/AnimationState.js';
 import { ScrollLockController } from './core/ScrollLockController.js';
 import { getResponsiveConfig } from './core/ResponsiveConfig.js';
@@ -10,6 +11,7 @@ import { GlassShatterTransition } from './transitions/GlassShatterTransition.js'
 import { EnergyBeamScene } from './scene/EnergyBeamScene.js';
 import { GravityCollapse } from './physics/GravityCollapse.js';
 import { Interface03Scene } from './scene/Interface03Scene.js';
+import { AboutMuseumScene } from './scene/AboutMuseumScene.js';
 
 const canvas = document.getElementById('webgl-canvas');
 const preloaderUI = document.getElementById('preloader-ui');
@@ -368,6 +370,11 @@ function initPhase03Trigger(interface02, beamScene) {
       config.reducedMotion
     );
     scene03.start();
+
+    const aboutSection = document.getElementById('about');
+    if (aboutSection) {
+      new AboutMuseumScene(interface03, aboutSection, config.reducedMotion);
+    }
 
     setTimeout(() => {
       gravity?.dispose();

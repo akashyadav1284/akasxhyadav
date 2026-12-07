@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/styles/main.css" />
@@ -173,6 +173,193 @@
             <a href="https://linkedin.com/in/akashyadav" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
           </div>
         </footer>
+      </div>
+    </section>
+
+    <!-- PHASE 04: Realistic Immersive Aquarium — About Me -->
+    <section id="about" class="about-pond is-hidden" aria-label="About Me — Realistic Aquarium Installation">
+      <!-- Persistent Viewport-Locked WebGL Aquarium (Water, Caustics, Bubbles, 3D Dolphins & Ripples) -->
+      <canvas id="museum-water-canvas" class="pond-water-canvas" aria-hidden="true"></canvas>
+
+      <!-- Subtle Optical Glass Edge Vignette -->
+      <div class="pond-glass-vignette" aria-hidden="true"></div>
+
+      <!-- Independent Scrolling Content Layer Above the Persistent Aquarium -->
+      <div id="pond-scroll-layer" class="pond-scroll-layer">
+        <!-- Top Aquatic Gallery Header -->
+        <header class="pond-topbar">
+          <div class="pond-topbar-left">
+            <span class="pond-index">02 / ABOUT ME</span>
+            <span class="pond-divider" aria-hidden="true">·</span>
+            <span class="pond-subtitle-tag">AQUATIC INSTALLATION</span>
+          </div>
+          <div class="pond-topbar-right">
+            <div class="pond-status-pill" aria-live="polite">
+              <span class="pond-status-dot" aria-hidden="true"></span>
+              <span id="pond-aquarium-status">AQUARIUM · ACTIVE</span>
+            </div>
+            <button id="museum-back-hero" class="pond-back-btn" type="button" aria-label="Return to Hero">
+              <span aria-hidden="true">↑</span>
+              <span>HOME</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Main 2-Column Composition Floating Over Full-Screen Aquarium -->
+        <div class="pond-container">
+          <div class="pond-grid">
+            <!-- Left Side: Open Aquatic Observation Stage -->
+            <aside class="pond-visual-col" aria-label="Aquatic Visual Composition">
+              <div class="pond-observation-window" id="exhibit-frame">
+                <div class="pond-window-corners" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+
+                <div class="pond-window-top-meta">
+                  <span class="pond-badge">EXHIBIT 02 // EMERALD BASIN</span>
+                  <span class="pond-live-tag">INTERACTIVE AQUARIUM</span>
+                </div>
+
+                <div class="pond-window-spacer" aria-hidden="true"></div>
+
+                <div class="pond-plaque-glass">
+                  <div class="pond-plaque-row">
+                    <span class="pond-plaque-k">SUBJECT</span>
+                    <span class="pond-plaque-v">AKASH YADAV</span>
+                  </div>
+                  <div class="pond-plaque-row">
+                    <span class="pond-plaque-k">ENVIRONMENT</span>
+                    <span class="pond-plaque-v">SUBMERGED GLASS GALLERY</span>
+                  </div>
+                  <div class="pond-plaque-hint">
+                    <span class="pond-hint-dot" aria-hidden="true"></span>
+                    <span>MOVE CURSOR FOR RIPPLES · SCROLL TO FLOW</span>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <!-- Right Side: Frosted Underwater Glass Profile Panels -->
+            <div class="pond-editorial-col">
+              <div class="pond-header-block">
+                <div class="pond-kicker-row">
+                  <span class="pond-kicker">02 / ABOUT ME — AQUATIC INSTALLATION</span>
+                  <span class="pond-kicker-rule" aria-hidden="true"></span>
+                </div>
+                <h2 class="pond-headline">THE HUMAN BEHIND THE CODE.</h2>
+                <p class="pond-subtext">
+                  Beyond the interface, there’s a builder, learner, and problem solver.
+                </p>
+              </div>
+
+              <div class="pond-pour-content" id="museum-pour-content">
+                <!-- Personal Info Grid -->
+                <div class="pond-info-grid" aria-label="Personal Information">
+                  <article class="pond-card" data-pour-item>
+                    <div class="pond-card-meta">
+                      <span class="pond-card-num">01</span>
+                      <span class="pond-card-label">FULL NAME</span>
+                    </div>
+                    <p class="pond-card-value pond-card-value--strong">Akash Yadav</p>
+                  </article>
+
+                  <article class="pond-card" data-pour-item>
+                    <div class="pond-card-meta">
+                      <span class="pond-card-num">02</span>
+                      <span class="pond-card-label">ROLE</span>
+                    </div>
+                    <p class="pond-card-value">[Professional Role]</p>
+                  </article>
+
+                  <article class="pond-card pond-card--wide pond-card--featured" data-pour-item>
+                    <div class="pond-card-meta">
+                      <span class="pond-card-num">03</span>
+                      <span class="pond-card-label">BIO</span>
+                    </div>
+                    <p class="pond-card-value pond-card-value--editorial">
+                      [Personal biography placeholder — I will replace later]
+                    </p>
+                  </article>
+
+                  <article class="pond-card" data-pour-item>
+                    <div class="pond-card-meta">
+                      <span class="pond-card-num">04</span>
+                      <span class="pond-card-label">EDUCATION</span>
+                    </div>
+                    <p class="pond-card-value">[Education &amp; University]</p>
+                  </article>
+
+                  <article class="pond-card" data-pour-item>
+                    <div class="pond-card-meta">
+                      <span class="pond-card-num">05</span>
+                      <span class="pond-card-label">LOCATION</span>
+                    </div>
+                    <p class="pond-card-value">[Current Location]</p>
+                  </article>
+
+                  <article class="pond-card" data-pour-item>
+                    <div class="pond-card-meta">
+                      <span class="pond-card-num">06</span>
+                      <span class="pond-card-label">TECHNICAL INTERESTS</span>
+                    </div>
+                    <p class="pond-card-value">[Technical Interests]</p>
+                  </article>
+
+                  <article class="pond-card" data-pour-item>
+                    <div class="pond-card-meta">
+                      <span class="pond-card-num">07</span>
+                      <span class="pond-card-label">PERSONAL INTERESTS</span>
+                    </div>
+                    <p class="pond-card-value">[Personal Interests]</p>
+                  </article>
+
+                  <article class="pond-card pond-card--wide" data-pour-item>
+                    <div class="pond-card-meta">
+                      <span class="pond-card-num">08</span>
+                      <span class="pond-card-label">AVAILABILITY</span>
+                    </div>
+                    <div class="pond-availability-row">
+                      <span class="pond-avail-pulse" aria-hidden="true"></span>
+                      <p class="pond-card-value">[Professional Availability]</p>
+                    </div>
+                  </article>
+                </div>
+
+                <!-- Links / Buttons -->
+                <div class="pond-links-panel" data-pour-item>
+                  <span class="pond-links-heading">DIRECT LINKS &amp; CREDENTIALS</span>
+                  <div class="pond-links" aria-label="Profile and Contact Links">
+                    <a href="https://github.com/akashyadav" target="_blank" rel="noopener noreferrer" class="pond-pill">
+                      <span>GitHub</span><span class="pill-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    <a href="https://linkedin.com/in/akashyadav" target="_blank" rel="noopener noreferrer" class="pond-pill">
+                      <span>LinkedIn</span><span class="pill-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    <a href="https://leetcode.com/" target="_blank" rel="noopener noreferrer" class="pond-pill">
+                      <span>LeetCode</span><span class="pill-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    <a href="mailto:akash@example.com" class="pond-pill">
+                      <span>Gmail</span><span class="pill-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    <a href="tel:+910000000000" class="pond-pill">
+                      <span>Phone</span><span class="pill-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    <a href="#resume" class="pond-pill pond-pill--accent">
+                      <span>Resume</span><span class="pill-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Quote Section -->
+                <blockquote class="pond-quote" data-pour-item>
+                  <span class="pond-quote-mark" aria-hidden="true">“</span>
+                  <p>Curiosity is my default setting. Building is my response.</p>
+                  <footer class="pond-quote-footer">GALLERY INSCRIPTION · EXHIBIT 02</footer>
+                </blockquote>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
