@@ -1,6 +1,8 @@
 import './styles/interface02.css';
 import './styles/interface03.css';
 import './styles/aboutMuseum.css';
+import './styles/expertise.css';
+import './styles/projectJournal.css';
 import { AnimationStates, AnimationStateManager } from './core/AnimationState.js';
 import { ScrollLockController } from './core/ScrollLockController.js';
 import { getResponsiveConfig } from './core/ResponsiveConfig.js';
@@ -335,7 +337,6 @@ function initPhase03Trigger(interface02, beamScene) {
   const triggerEl = interface02.querySelector('.i2-bottom-right');
   const interface03 = document.getElementById('interface-03');
   const starCanvas = document.getElementById('i3-starfield-canvas');
-  const whiteDotEl = document.getElementById('i3-white-dot');
   const wordEl = document.getElementById('i3-kinetic-word');
 
   if (!triggerEl || !interface03) return;
@@ -365,7 +366,6 @@ function initPhase03Trigger(interface02, beamScene) {
     const scene03 = new Interface03Scene(
       interface03,
       starCanvas,
-      whiteDotEl,
       wordEl,
       config.reducedMotion
     );
@@ -373,7 +373,12 @@ function initPhase03Trigger(interface02, beamScene) {
 
     const aboutSection = document.getElementById('about');
     if (aboutSection) {
-      new AboutMuseumScene(interface03, aboutSection, config.reducedMotion);
+      const aboutScene = new AboutMuseumScene(interface03, aboutSection, {
+        scene03,
+        scrollLock,
+        reducedMotion: config.reducedMotion,
+      });
+      aboutScene.preload();
     }
 
     setTimeout(() => {

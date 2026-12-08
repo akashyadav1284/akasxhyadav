@@ -1,0 +1,649 @@
+/* ==========================================================================
+   PHASE 05: WHAT I DO / AREA OF EXPERTISE (LUSION-INSPIRED PLAYING CARDS)
+   ========================================================================== */
+
+.expertise-section {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  background-color: #2028f5;
+  color: #ffffff;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.expertise-section.is-hidden {
+  display: none;
+  pointer-events: none;
+}
+
+.expertise-section.is-entering {
+  overflow-y: hidden;
+  pointer-events: none;
+}
+
+.exp-scroll-track {
+  position: relative;
+  width: 100%;
+  height: 460vh;
+}
+
+.exp-pin-stage {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #2028f5;
+}
+
+/* ==========================================================================
+   MINIMAL AY NAVIGATION
+   ========================================================================== */
+
+.exp-nav {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(18px, 2.8vh, 32px) clamp(24px, 5vw, 64px);
+}
+
+.exp-brand {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.exp-nav-center {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: #ffffff;
+  text-transform: uppercase;
+}
+
+.exp-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.exp-nav-btn {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid #ffffff;
+  background: transparent;
+  color: #ffffff;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.exp-nav-btn:hover {
+  background: #ffffff;
+  color: #2028f5;
+}
+
+/* ==========================================================================
+   THICK FLOWING WHITE CURVED RIBBON BEHIND CARDS
+   ========================================================================== */
+
+.exp-ribbon-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.exp-ribbon-path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 70;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ==========================================================================
+   OVERSIZED REGULAR-WEIGHT SANS-SERIF HEADLINE
+   ========================================================================== */
+
+.exp-headline-wrap {
+  position: absolute;
+  top: clamp(78px, 11vh, 118px);
+  left: 0;
+  right: 0;
+  z-index: 6;
+  width: min(1240px, 90vw);
+  margin-inline: auto;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.exp-headline {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-weight: 400;
+  font-size: clamp(3.1rem, min(9.4vw, 15vh), 8.6rem);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  color: #ffffff;
+}
+
+.exp-title-left {
+  align-self: flex-start;
+}
+
+.exp-title-right {
+  align-self: flex-end;
+  margin-right: clamp(0rem, 4vw, 4rem);
+}
+
+/* ==========================================================================
+   3D PLAYING CARDS STAGE
+   ========================================================================== */
+
+.exp-cards-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.exp-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(258px, 18.8vw, 39dvh);
+  aspect-ratio: 5 / 7.25;
+  perspective: 1600px;
+  transform-origin: 50% 50%;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+.exp-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.exp-card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   CARD BACK: ELECTRIC BLUE, DOUBLE WHITE BORDER, GEOMETRIC LINE ART + AY
+   ========================================================================== */
+
+.exp-card-back {
+  background-color: #2028f5;
+  border: 2px solid #ffffff;
+  padding: 9px;
+  transform: rotateY(0deg) translateZ(1px);
+}
+
+.exp-back-outer {
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  border: 1.5px solid #ffffff;
+  padding: 5px;
+}
+
+.exp-back-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.exp-back-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.exp-back-monogram {
+  position: relative;
+  z-index: 2;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(1.15rem, 1.8vw, 1.55rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   CARD ACCENT THEMES & PLAYING-CARD FRONT FACES
+   ========================================================================== */
+
+.exp-card--blue {
+  --card-accent: #2028f5;
+  --card-accent-soft: rgba(32, 40, 245, 0.085);
+  --card-accent-border: rgba(32, 40, 245, 0.28);
+  --card-accent-dot: rgba(32, 40, 245, 0.34);
+  --card-pattern-color: rgba(32, 40, 245, 0.032);
+}
+
+.exp-card--purple {
+  --card-accent: #7c3aed;
+  --card-accent-soft: rgba(124, 58, 237, 0.09);
+  --card-accent-border: rgba(124, 58, 237, 0.3);
+  --card-accent-dot: rgba(124, 58, 237, 0.35);
+  --card-pattern-color: rgba(124, 58, 237, 0.034);
+}
+
+.exp-card--emerald {
+  --card-accent: #059669;
+  --card-accent-soft: rgba(5, 150, 105, 0.09);
+  --card-accent-border: rgba(5, 150, 105, 0.3);
+  --card-accent-dot: rgba(5, 150, 105, 0.35);
+  --card-pattern-color: rgba(5, 150, 105, 0.034);
+}
+
+.exp-card--orange {
+  --card-accent: #f97316;
+  --card-accent-soft: rgba(249, 115, 22, 0.095);
+  --card-accent-border: rgba(249, 115, 22, 0.32);
+  --card-accent-dot: rgba(249, 115, 22, 0.38);
+  --card-pattern-color: rgba(249, 115, 22, 0.036);
+}
+
+.exp-card-front {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(135deg, var(--card-pattern-color) 25%, transparent 25%),
+    linear-gradient(225deg, var(--card-pattern-color) 25%, transparent 25%),
+    linear-gradient(45deg, var(--card-pattern-color) 25%, transparent 25%),
+    linear-gradient(315deg, var(--card-pattern-color) 25%, transparent 25%);
+  background-position: 9px 0, 9px 0, 0 0, 0 0;
+  background-size: 18px 18px;
+  color: #0b0d14;
+  transform: rotateY(180deg) translateZ(1px);
+  border: 2px solid var(--card-accent-border);
+  box-shadow: 0 22px 48px rgba(8, 12, 48, 0.24);
+}
+
+.exp-front-frame {
+  position: absolute;
+  inset: 7px;
+  border-radius: 11px;
+  border: 1px solid var(--card-accent-border);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.exp-front-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--card-accent);
+  opacity: 0.075;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.exp-watermark-suit {
+  width: 56%;
+  height: auto;
+}
+
+/* Subtle holographic shine on hover (pure gradient sweep, zero card transform) */
+.exp-holo-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 18%,
+    rgba(255, 255, 255, 0) 32%,
+    rgba(96, 165, 250, 0.2) 44%,
+    rgba(255, 255, 255, 0.56) 50%,
+    rgba(192, 132, 252, 0.2) 56%,
+    rgba(255, 255, 255, 0) 68%,
+    transparent 82%
+  );
+  background-size: 240% 240%;
+  background-position: 120% 120%;
+  mix-blend-mode: soft-light;
+  transition: opacity 0.32s ease, background-position 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.exp-card:hover .exp-holo-shine {
+  opacity: 1;
+  background-position: -30% -30%;
+}
+
+.exp-front-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: clamp(12px, 1.38vw, 18px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.exp-front-head,
+.exp-front-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exp-front-foot {
+  transform: rotate(180deg);
+}
+
+.exp-front-pip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1;
+  color: var(--card-accent);
+  flex-shrink: 0;
+}
+
+.exp-card-num {
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(0.66rem, 0.85vw, 0.86rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--card-accent);
+}
+
+.exp-card-suit {
+  width: clamp(13px, 1.15vw, 17px);
+  height: clamp(13px, 1.15vw, 17px);
+  color: var(--card-accent);
+  flex-shrink: 0;
+}
+
+.exp-head-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 2px;
+  min-width: 0;
+}
+
+.exp-card-title {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(0.8rem, 1.05vw, 1.04rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  color: #0b0d14;
+  text-transform: uppercase;
+}
+
+.exp-card-subtitle {
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(0.46rem, 0.56vw, 0.58rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+  color: var(--card-accent);
+  text-transform: uppercase;
+}
+
+.exp-foot-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(0.68rem, 0.88vw, 0.88rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--card-accent);
+  text-transform: uppercase;
+}
+
+.exp-dotted-rule {
+  width: 100%;
+  height: 0;
+  border-top: 1.5px dotted var(--card-accent-dot);
+  margin: 2px 0;
+}
+
+.exp-skill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: space-evenly;
+}
+
+.exp-skill-item {
+  display: flex;
+  align-items: center;
+  gap: clamp(7px, 0.65vw, 10px);
+  padding: clamp(2px, 0.32vh, 5px) 0;
+}
+
+.exp-skill-item:not(:last-child) {
+  border-bottom: 1.5px dotted var(--card-accent-dot);
+}
+
+.exp-tech-badge {
+  width: clamp(20px, 1.78vw, 26px);
+  height: clamp(20px, 1.78vw, 26px);
+  border-radius: 7px;
+  background-color: var(--card-accent-soft);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  flex-shrink: 0;
+}
+
+.exp-tech-badge svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.exp-tech-react { background-color: rgba(0, 216, 255, 0.11); }
+.exp-tech-node { background-color: rgba(51, 153, 51, 0.11); }
+.exp-tech-mongo { background-color: rgba(19, 170, 82, 0.11); }
+.exp-tech-api { background-color: rgba(37, 99, 235, 0.1); }
+.exp-tech-rwd { background-color: rgba(32, 40, 245, 0.1); }
+
+.exp-tech-python { background-color: rgba(55, 118, 171, 0.11); }
+.exp-tech-ml { background-color: rgba(255, 111, 0, 0.11); }
+.exp-tech-gemini { background-color: rgba(155, 114, 203, 0.13); }
+.exp-tech-faiss { background-color: rgba(124, 58, 237, 0.11); }
+.exp-tech-auto { background-color: rgba(139, 92, 246, 0.11); }
+
+.exp-tech-kotlin { background-color: rgba(127, 82, 255, 0.11); }
+.exp-tech-compose { background-color: rgba(66, 133, 244, 0.11); }
+.exp-tech-firebase { background-color: rgba(255, 160, 0, 0.12); }
+.exp-tech-auth { background-color: rgba(5, 150, 105, 0.11); }
+.exp-tech-realtime { background-color: rgba(61, 220, 132, 0.14); }
+
+.exp-tech-sys { background-color: rgba(249, 115, 22, 0.11); }
+.exp-tech-db { background-color: rgba(51, 103, 145, 0.11); }
+.exp-tech-docker { background-color: rgba(36, 150, 237, 0.11); }
+.exp-tech-deploy { background-color: rgba(15, 23, 42, 0.08); }
+.exp-tech-product { background-color: rgba(234, 88, 12, 0.11); }
+
+.exp-skill-name {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: clamp(0.63rem, 0.82vw, 0.84rem);
+  font-weight: 600;
+  line-height: 1.18;
+  color: #111827;
+  letter-spacing: -0.015em;
+}
+
+/* ==========================================================================
+   RESPONSIVE TABLET & MOBILE
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .exp-scroll-track {
+    height: auto;
+    min-height: 180dvh;
+  }
+
+  .exp-pin-stage {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+    padding-bottom: 10vh;
+  }
+
+  .exp-headline-wrap {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    margin: 12px auto 32px;
+  }
+
+  .exp-headline {
+    font-size: clamp(2.8rem, 12vw, 4.6rem);
+  }
+
+  .exp-title-right {
+    margin-right: 0;
+  }
+
+  .exp-ribbon-path {
+    stroke-width: 44;
+  }
+
+  .exp-cards-stage {
+    position: relative;
+    inset: auto;
+    height: auto;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    pointer-events: auto;
+  }
+
+  .exp-card {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
+  }
+
+  .exp-front-content {
+    padding: 16px;
+  }
+
+  .exp-card-num {
+    font-size: 0.84rem;
+  }
+
+  .exp-card-suit {
+    width: 16px;
+    height: 16px;
+  }
+
+  .exp-card-title {
+    font-size: 1rem;
+  }
+
+  .exp-card-subtitle {
+    font-size: 0.56rem;
+  }
+
+  .exp-foot-title {
+    font-size: 0.86rem;
+  }
+
+  .exp-tech-badge {
+    width: 26px;
+    height: 26px;
+  }
+
+  .exp-skill-name {
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 580px) {
+  .exp-cards-stage {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .exp-card {
+    max-width: 310px;
+  }
+
+  .exp-nav-center {
+    display: none;
+  }
+}
+
+/* Reduced Motion Fallback */
+@media (prefers-reduced-motion: reduce) {
+  .exp-scroll-track {
+    height: 100dvh;
+  }
+
+  .exp-headline-wrap {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+
+  .exp-card-inner {
+    transform: rotateY(180deg) translateZ(1px) !important;
+  }
+
+  .exp-holo-shine {
+    transition: opacity 0.2s ease;
+    background-position: 50% 50%;
+  }
+}

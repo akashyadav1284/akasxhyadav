@@ -18,10 +18,12 @@ const i3ParticleVertexShader = /* glsl */ `
   uniform float uVortexStrength;
   uniform vec2 uShockOrigin;
   uniform float uShockProgress; // 0 = idle, 0..1 = expanding shockwave
+  uniform float uDissolve;      // 0 = solid portrait, 1 = dissolving into rising bubbles
   uniform float uPixelRatio;
 
   varying float vShade;
   varying float vAlpha;
+  varying float vDissolve;
 
   mat2 rot2d(float a) {
     float s = sin(a);
@@ -31,6 +33,7 @@ const i3ParticleVertexShader = /* glsl */ `
 
   void main() {
     vShade = aShade;
+    vDissolve = uDissolve;
 
     // 1. Explosive burst position
     vec3 burstPos = aBurstDir * (uBurst * (4.5 + aRandom * 10.5));
@@ -79,10 +82,22 @@ const i3ParticleVertexShader = /* glsl */ `
       pos.z += ring * (0.6 * (aRandom - 0.3));
     }
 
+    // 5. Aquarium flood dissolve: portrait particles detach & rise into glowing bubbles
+    float localDissolve = smoothstep(0.0, 1.0, clamp((uDissolve * 1.35) - aRandom * 0.35, 0.0, 1.0));
+    if (localDissolve > 0.001) {
+      float rise = pow(localDissolve, 1.35) * (1.6 + aRandom * 3.8);
+      float wobbleX = sin(uTime * 4.5 + aRandom * 24.0 + pos.y * 3.0) * 0.24 * localDissolve;
+      float wobbleZ = cos(uTime * 3.8 + aRandom * 19.0) * 0.3 * localDissolve;
+      pos.x += wobbleX;
+      pos.y += rise;
+      pos.z += wobbleZ + localDissolve * (0.45 + aRandom * 0.85);
+      vAlpha *= (1.0 - smoothstep(0.55, 1.0, localDissolve));
+    }
+
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
-    float size = mix(1.2, 2.3, aRandom);
+    float size = mix(1.2, 2.3, aRandom) * (1.0 + localDissolve * 2.2);
     gl_PointSize = size * uPixelRatio * (6.0 / max(1.0, -mvPosition.z));
   }
 `;
@@ -91,6 +106,7 @@ const i3ParticleFragmentShader = /* glsl */ `
   uniform float uOpacity;
   varying float vShade;
   varying float vAlpha;
+  varying float vDissolve;
 
   void main() {
     vec2 uv = gl_PointCoord - vec2(0.5);
@@ -98,23 +114,31 @@ const i3ParticleFragmentShader = /* glsl */ `
     if (dist > 0.5) discard;
 
     float soft = smoothstep(0.5, 0.08, dist);
-    // White, silver, and steel-grey monochrome palette
-    vec3 col = mix(vec3(0.32, 0.34, 0.38), vec3(0.98, 0.99, 1.0), vShade);
-    gl_FragColor = vec4(col, soft * vAlpha * uOpacity);
+    // Hollow glossy bubble rim when dissolving into rising aquarium water
+    float bubbleRim = smoothstep(0.18, 0.44, dist) * (1.0 - smoothstep(0.45, 0.5, dist));
+    float bubbleSpec = exp(-length(uv - vec2(-0.16, 0.16)) * 12.0);
+    float bubbleAlpha = bubbleRim * 0.85 + bubbleSpec * 0.95 + 0.08;
+    float finalShape = mix(soft, bubbleAlpha, smoothstep(0.05, 0.55, vDissolve));
+
+    // Monochrome white/silver shifting to luminous emerald-pearl bubble highlights
+    vec3 monoCol = mix(vec3(0.32, 0.34, 0.38), vec3(0.98, 0.99, 1.0), vShade);
+    vec3 bubbleCol = mix(vec3(0.45, 0.92, 0.82), vec3(0.95, 0.99, 0.98), bubbleSpec);
+    vec3 col = mix(monoCol, bubbleCol, smoothstep(0.05, 0.6, vDissolve));
+
+    gl_FragColor = vec4(col, finalShape * vAlpha * uOpacity);
   }
 `;
 
 /**
  * Orchestrates Interface 03:
- * - White ball drop + kinetic typography (AKASH -> YADAV -> PORTFOLIO)
+ * - 3D twisting kinetic characters resolving into PORTFOLIO
  * - Explosive burst of 96,000 tiny white/silver/grey particles
  * - Curved, swirling convergence into the stationary monochrome portrait behind PORTFOLIO
  */
 export class Interface03Scene {
-  constructor(container, canvas, whiteDotEl, wordEl, reducedMotion = false) {
+  constructor(container, canvas, wordEl, reducedMotion = false) {
     this.container = container;
     this.canvas = canvas;
-    this.whiteDotEl = whiteDotEl;
     this.wordEl = wordEl;
     this.reducedMotion = reducedMotion;
 
@@ -136,6 +160,7 @@ export class Interface03Scene {
       uVortexStrength: { value: 0 },
       uShockOrigin: { value: new THREE.Vector2(0, 0) },
       uShockProgress: { value: 0 },
+      uDissolve: { value: 0 },
       uOpacity: { value: 0 },
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
     };
@@ -330,40 +355,12 @@ export class Interface03Scene {
       return;
     }
 
-    // 1. Glowing white ball falls from top and bounces naturally
-    await new Promise((resolve) => {
-      gsap.set(this.whiteDotEl, { opacity: 1, x: '0vw', y: '-55vh', scale: 1 });
-      gsap.to(this.whiteDotEl, {
-        y: '0vh',
-        duration: 0.95,
-        ease: 'bounce.out',
-        onComplete: resolve,
-      });
-    });
-
-    // 2. Ball moves left shooting out A K A S H, then right shooting out Y A D A V
-    await this._ballShootAkashYadav();
-
-    // 3. Ball falls naturally below the screen and disappears permanently
-    await new Promise((resolve) => {
-      gsap.to(this.whiteDotEl, {
-        y: '65vh',
-        opacity: 0,
-        duration: 0.65,
-        ease: 'power2.in',
-        onComplete: () => {
-          this.whiteDotEl.style.display = 'none';
-          resolve();
-        },
-      });
-    });
-
-    // 4. 3D cube-style twisting (A-Z only) -> PORTFOLIO
+    // 1. 3D cube-style twisting characters (A-Z) resolving into PORTFOLIO
     await this._cubeTwistToPortfolio();
 
     await portraitReady;
 
-    // 3. Move PORTFOLIO to lower viewport + trigger particle explosion -> swirl into portrait
+    // 2. Move PORTFOLIO to lower viewport + trigger particle explosion -> swirl into portrait
     gsap.to(this.wordEl, {
       y: '24vh',
       duration: 1.4,
@@ -404,82 +401,30 @@ export class Interface03Scene {
     return spans;
   }
 
-  async _ballShootAkashYadav() {
-    const fullText = 'AKASH YADAV';
-    this.wordEl.innerHTML = '';
-    const letterSpans = [];
-
-    for (const ch of fullText) {
-      if (ch === ' ') {
-        const sp = document.createElement('span');
-        sp.className = 'i3-letter-space';
-        this.wordEl.appendChild(sp);
-      } else {
-        const span = document.createElement('span');
-        span.className = 'i3-letter';
-        span.textContent = ch;
-        gsap.set(span, { opacity: 0, scale: 0.1 });
-        this.wordEl.appendChild(span);
-        letterSpans.push(span);
-      }
-    }
-
-    // Measure final centered positions, then shoot each letter from the moving ball
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const ballStartX = vw * 0.5;
-    const ballStartY = vh * 0.5;
-
-    for (let i = 0; i < letterSpans.length; i++) {
-      const span = letterSpans[i];
-      const rect = span.getBoundingClientRect();
-      const targetCenterX = rect.left + rect.width * 0.5;
-      const targetCenterY = rect.top + rect.height * 0.5;
-
-      // Move ball toward the letter's side (left for AKASH, right for YADAV)
-      const ballX = targetCenterX - ballStartX;
-      const ballY = (i < 5 ? -40 : -35) + (Math.random() - 0.5) * 20;
-
-      await new Promise((resolve) => {
-        gsap.to(this.whiteDotEl, {
-          x: ballX,
-          y: ballY,
-          duration: 0.14,
-          ease: 'power2.out',
-          onComplete: () => {
-            const dx = (ballStartX + ballX) - targetCenterX;
-            const dy = (ballStartY + ballY) - targetCenterY;
-            gsap.fromTo(
-              span,
-              { x: dx, y: dy, scale: 0.15, opacity: 1, rotation: (Math.random() - 0.5) * 35 },
-              { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.36, ease: 'back.out(1.6)' }
-            );
-            setTimeout(resolve, 110);
-          },
-        });
-      });
-    }
-
-    await new Promise((r) => setTimeout(r, 450));
-  }
-
   _cubeTwistToPortfolio() {
     const target = 'PORTFOLIO';
     const spans = this._renderWord(target, false);
+    gsap.fromTo(
+      spans,
+      { opacity: 0, scale: 0.85 },
+      { opacity: 1, scale: 1, duration: 0.35, stagger: 0.03, ease: 'power2.out' }
+    );
+
     return new Promise((resolve) => {
       let step = 0;
-      const maxSteps = 14;
+      const maxSteps = 16;
       const interval = setInterval(() => {
         step++;
         spans.forEach((span, idx) => {
-          if (step >= maxSteps - 2 && idx < step - (maxSteps - 2) + 7) {
+          const lockedCount = Math.max(0, step - (maxSteps - target.length));
+          if (idx < lockedCount) {
             span.textContent = target[idx];
           } else {
             span.textContent = ALPHA_ONLY[(Math.random() * ALPHA_ONLY.length) | 0];
           }
           gsap.to(span, {
-            rotationX: step < maxSteps ? (step % 2 === 0 ? 180 : -180) : 0,
-            rotationY: step < maxSteps ? (Math.random() - 0.5) * 90 : 0,
+            rotationX: idx < lockedCount ? 0 : (step % 2 === 0 ? 180 : -180),
+            rotationY: idx < lockedCount ? 0 : (Math.random() - 0.5) * 90,
             duration: 0.08,
             ease: 'power1.inOut',
           });
@@ -520,6 +465,83 @@ export class Interface03Scene {
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
+  }
+
+  /**
+   * Triggers buoyant detachment of PORTFOLIO letters and dissolves the
+   * particle sculpture upward into rising bubbles (0.60s - 1.25s phase).
+   */
+  triggerAquariumDissolve() {
+    const letters = Array.from(this.wordEl?.querySelectorAll('.i3-letter') || []);
+    const chrome = document.getElementById('i3-chrome');
+
+    gsap.killTweensOf(this.uniforms.uDissolve);
+    gsap.killTweensOf(letters);
+    if (chrome) gsap.killTweensOf(chrome);
+
+    // Dissolve particle sculpture into rising micro-bubbles
+    gsap.to(this.uniforms.uDissolve, {
+      value: 1,
+      duration: 0.95,
+      ease: 'power2.inOut',
+    });
+
+    // PORTFOLIO letters detach, float upward, and tilt with natural underwater buoyancy
+    letters.forEach((span, idx) => {
+      const driftX = (idx - (letters.length - 1) * 0.5) * 14 + (Math.random() - 0.5) * 28;
+      const driftY = -90 - Math.random() * 110;
+      const tiltZ = (Math.random() - 0.5) * 32;
+      const tiltX = (Math.random() - 0.5) * 40;
+      gsap.to(span, {
+        x: driftX,
+        y: driftY,
+        rotationZ: tiltZ,
+        rotationX: tiltX,
+        scale: 0.92 + Math.random() * 0.16,
+        opacity: 0,
+        duration: 0.85 + Math.random() * 0.25,
+        delay: idx * 0.025,
+        ease: 'power2.inOut',
+      });
+    });
+
+    if (chrome) {
+      gsap.to(chrome, { opacity: 0, duration: 0.55, ease: 'power2.out' });
+    }
+  }
+
+  /**
+   * Restores PORTFOLIO letters, particle portrait, and chrome for reverse navigation.
+   */
+  restoreFromAquarium() {
+    const letters = Array.from(this.wordEl?.querySelectorAll('.i3-letter') || []);
+    const chrome = document.getElementById('i3-chrome');
+
+    gsap.killTweensOf(this.uniforms.uDissolve);
+    gsap.killTweensOf(letters);
+
+    gsap.to(this.uniforms.uDissolve, {
+      value: 0,
+      duration: 0.75,
+      ease: 'power3.out',
+    });
+
+    gsap.to(letters, {
+      x: 0,
+      y: 0,
+      rotationZ: 0,
+      rotationX: 0,
+      scale: 1,
+      opacity: 1,
+      duration: 0.75,
+      stagger: 0.02,
+      ease: 'power3.out',
+    });
+
+    if (chrome) {
+      gsap.killTweensOf(chrome);
+      gsap.to(chrome, { opacity: 1, duration: 0.65, delay: 0.2, ease: 'power2.out' });
+    }
   }
 
   dispose() {
