@@ -19,12 +19,14 @@
 html,
 body {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
+  min-height: -webkit-fill-available;
   background-color: var(--bg-void);
   color: #f4f4f5;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 
@@ -36,9 +38,10 @@ body.scroll-locked {
 
 .identity-stage {
   position: relative;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   height: 100dvh;
+  min-height: -webkit-fill-available;
   overflow: hidden;
   background: radial-gradient(circle at 50% 48%, #120709 0%, #070608 55%, #040405 100%);
 }
@@ -163,7 +166,7 @@ body.scroll-locked {
 .reveal-btn {
   position: absolute;
   left: 50%;
-  bottom: clamp(1.5rem, 4.5vh, 3rem);
+  bottom: calc(clamp(1.5rem, 4.5vh, 3rem) + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 5;
   padding: 0.62rem 1.65rem;
@@ -238,6 +241,79 @@ body.scroll-locked {
   line-height: 1.6;
   color: #d4d4d8;
   white-space: pre-line;
+}
+
+.skip-intro-btn {
+  position: fixed;
+  top: calc(clamp(1rem, 3vh, 1.75rem) + env(safe-area-inset-top, 0px));
+  right: calc(clamp(1rem, 3.2vw, 2rem) + env(safe-area-inset-right, 0px));
+  z-index: 9;
+  padding: 0.5rem 1.05rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(14, 14, 18, 0.78);
+  color: #f4f4f5;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.22s ease, transform 0.22s ease, opacity 0.25s ease;
+}
+
+.skip-intro-btn:hover {
+  border-color: rgba(255, 75, 55, 0.75);
+  transform: translateY(-1px);
+}
+
+.skip-intro-btn.is-hidden {
+  display: none;
+}
+
+.fallback-actions {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.fallback-primary-btn {
+  padding: 0.65rem 1.2rem;
+  border-radius: 9999px;
+  border: 1px solid #ff4b37;
+  background: #e11d2e;
+  color: #ffffff;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.fallback-link {
+  padding: 0.58rem 1rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #f4f4f5;
+  font-size: 0.7rem;
+  text-decoration: none;
+}
+
+.fallback-profiles {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.72rem;
+}
+
+.fallback-profiles a {
+  color: #fca5a5;
+  text-decoration: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

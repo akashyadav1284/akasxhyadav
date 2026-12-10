@@ -12,12 +12,20 @@ export class MissingAssetsError extends Error {
   }
 }
 
+export class AssetTimeoutError extends Error {
+  constructor(message = 'Portrait asset download timed out.') {
+    super(message);
+    this.name = 'AssetTimeoutError';
+  }
+}
+
 /**
- * Loads `photo.png`, `clay-front.png`, and `clay-side.png` with real byte-level
- * progress reporting. Never fakes loading progress or substitutes another portrait.
+ * Loads `photo.png`, `clay-front.png`, and `clay-side.png` with strict per-file
+ * timeouts, real byte-level progress reporting, and clean rejection handling.
  */
-export async function loadPortraitAssets(onProgress) {
+export async function loadPortraitAssets(onProgress, { timeoutMs = 12000 } = {}) {
   const missing = [];
+  const timedOut = [];
   const loadedBlobs = new Map();
   const totalFiles = REQUIRED_ASSETS.length;
   const fileProgress = new Array(totalFiles).fill(0);
@@ -30,8 +38,13 @@ export async function loadPortraitAssets(onProgress) {
 
   await Promise.all(
     REQUIRED_ASSETS.map(async (asset, idx) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const response = await fetch(asset.path, { cache: 'no-cache' });
+        const response = await fetch(asset.path, {
+          cache: 'default',
+          signal: controller.signal,
+        });
         if (!response.ok) {
           missing.push(asset.label);
           return;
@@ -62,20 +75,30 @@ export async function loadPortraitAssets(onProgress) {
         fileProgress[idx] = 1;
         report();
         loadedBlobs.set(asset.key, new Blob(chunks));
-      } catch {
-        missing.push(asset.label);
+      } catch (err) {
+        if (err?.name === 'AbortError') {
+          timedOut.push(asset.label);
+        } else {
+          missing.push(asset.label);
+        }
+      } finally {
+        clearTimeout(timer);
       }
     })
   );
 
-  if (missing.length > 0) {
-    throw new MissingAssetsError(missing);
+  if (timedOut.length > 0 && missing.length === 0) {
+    throw new AssetTimeoutError(`Timed out loading: ${timedOut.join(', ')}`);
+  }
+
+  if (missing.length > 0 || timedOut.length > 0) {
+    throw new MissingAssetsError([...missing, ...timedOut]);
   }
 
   const [photoImg, clayFrontImg, claySideImg] = await Promise.all([
-    blobToImage(loadedBlobs.get('photo')),
-    blobToImage(loadedBlobs.get('clayFront')),
-    blobToImage(loadedBlobs.get('claySide')),
+    blobToImage(loadedBlobs.get('photo'), timeoutMs),
+    blobToImage(loadedBlobs.get('clayFront'), timeoutMs),
+    blobToImage(loadedBlobs.get('claySide'), timeoutMs),
   ]);
 
   const workSize = 512;
@@ -88,15 +111,26 @@ export async function loadPortraitAssets(onProgress) {
   };
 }
 
-function blobToImage(blob) {
+function blobToImage(blob, timeoutMs = 10000) {
   return new Promise((resolve, reject) => {
+    if (!blob) {
+      reject(new Error('Portrait image blob is empty.'));
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const img = new Image();
+    const timer = setTimeout(() => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Portrait image decode timed out.'));
+    }, timeoutMs);
+
     img.onload = () => {
+      clearTimeout(timer);
       URL.revokeObjectURL(url);
       resolve(img);
     };
     img.onerror = () => {
+      clearTimeout(timer);
       URL.revokeObjectURL(url);
       reject(new Error('Failed to decode portrait image.'));
     };

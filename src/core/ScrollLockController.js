@@ -15,12 +15,10 @@ const SCROLL_KEYS = new Set([
  */
 export class ScrollLockController {
   constructor() {
-    this._locked = true;
+    this._locked = false;
     this._onWheel = this._prevent.bind(this);
     this._onTouchMove = this._prevent.bind(this);
     this._onKeyDown = this._handleKeyDown.bind(this);
-
-    this.lock();
   }
 
   get isLocked() {

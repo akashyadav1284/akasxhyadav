@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { getResponsiveConfig } from '../core/ResponsiveConfig.js';
+import {
+  attachContextLossHandlers,
+  createAdaptiveDprController,
+  createSafeWebGLRenderer,
+} from '../core/WebGLRecovery.js';
 
 const ALPHA_ONLY = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
@@ -141,13 +147,25 @@ export class Interface03Scene {
     this.canvas = canvas;
     this.wordEl = wordEl;
     this.reducedMotion = reducedMotion;
+    this._deviceConfig = getResponsiveConfig();
+    this._contextLost = false;
+    this._paused = false;
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer = null;
+    try {
+      this.renderer = createSafeWebGLRenderer(THREE, canvas, {
+        alpha: true,
+        antialias: false,
+      });
+      this._dprCtrl = createAdaptiveDprController(this.renderer, { maxDpr: this._deviceConfig.dpr, minDpr: 1.0 });
+      this.renderer.setPixelRatio(this._dprCtrl.dpr);
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    } catch {
+      this.renderer = null;
+    }
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 120);
+    this.camera = new THREE.PerspectiveCamera(50, Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight), 0.1, 120);
     this.camera.position.z = 6.2;
 
     this.particles = null;
@@ -162,16 +180,29 @@ export class Interface03Scene {
       uShockProgress: { value: 0 },
       uDissolve: { value: 0 },
       uOpacity: { value: 0 },
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uPixelRatio: { value: this._dprCtrl ? this._dprCtrl.dpr : 1 },
     };
     this.rafId = null;
 
     this._initVortexAndShockwave();
 
+    this._detachContextLoss = attachContextLossHandlers(canvas, {
+      onLost: () => {
+        this._contextLost = true;
+        this.pause();
+      },
+      onRestored: () => {
+        this._contextLost = false;
+        this._dprCtrl?.resetClock();
+        if (!this._paused) this._startRenderLoop();
+      },
+    });
+
     this._onResize = () => {
-      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.aspect = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
       this.camera.updateProjectionMatrix();
-      this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this._dprCtrl?.refreshMax();
+      this.renderer?.setSize(window.innerWidth, window.innerHeight);
     };
     window.addEventListener('resize', this._onResize);
   }
@@ -221,12 +252,19 @@ export class Interface03Scene {
   }
 
   async _loadPortraitImage() {
-    const tryLoad = (src) =>
+    const tryLoad = (src, timeoutMs = 9000) =>
       new Promise((resolve, reject) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = reject;
+        const timer = setTimeout(() => reject(new Error(`Timeout loading ${src}`)), timeoutMs);
+        img.onload = () => {
+          clearTimeout(timer);
+          resolve(img);
+        };
+        img.onerror = (err) => {
+          clearTimeout(timer);
+          reject(err);
+        };
         img.src = src;
       });
 
@@ -239,7 +277,13 @@ export class Interface03Scene {
   }
 
   async _buildPortraitParticles() {
-    const img = await this._loadPortraitImage();
+    if (!this.renderer) return;
+    let img;
+    try {
+      img = await this._loadPortraitImage();
+    } catch {
+      return;
+    }
     const size = 512;
     const aspect = img.width / img.height;
 
@@ -253,8 +297,8 @@ export class Interface03Scene {
     ctx.drawImage(img, (size - dw) * 0.5, (size - dh) * 0.5, dw, dh);
     const pixels = ctx.getImageData(0, 0, size, size).data;
 
-    const totalCount = 96000;
-    const ambientCount = 2400;
+    const totalCount = this._deviceConfig?.i3Particles || 64000;
+    const ambientCount = this._deviceConfig?.isMobile ? 600 : 1800;
     const portraitCount = totalCount - ambientCount;
 
     const positions = new Float32Array(totalCount * 3);
@@ -448,8 +492,15 @@ export class Interface03Scene {
   }
 
   _startRenderLoop() {
+    if (!this.renderer || this.rafId || this._paused || this._contextLost) return;
+    this._dprCtrl?.resetClock();
     const start = performance.now();
     const tick = (now) => {
+      if (this._paused || this._contextLost) {
+        this.rafId = null;
+        return;
+      }
+      this._dprCtrl?.sample(now);
       this.uniforms.uTime.value = (now - start) / 1000;
 
       // Smooth cursor & velocity for gravitational vortex
@@ -465,6 +516,19 @@ export class Interface03Scene {
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
+  }
+
+  pause() {
+    this._paused = true;
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
+  resume() {
+    this._paused = false;
+    this._startRenderLoop();
   }
 
   /**
@@ -545,8 +609,16 @@ export class Interface03Scene {
   }
 
   dispose() {
-    cancelAnimationFrame(this.rafId);
+    this.pause();
+    this._detachContextLoss?.();
+    this.container?.removeEventListener('pointermove', this._onPointerMove);
+    this.container?.removeEventListener('pointerleave', this._onPointerLeave);
+    this.container?.removeEventListener('click', this._onClick);
     window.removeEventListener('resize', this._onResize);
-    this.renderer.dispose();
+    if (this.particles) {
+      this.particles.geometry?.dispose();
+      this.particles.material?.dispose();
+    }
+    this.renderer?.dispose();
   }
 }

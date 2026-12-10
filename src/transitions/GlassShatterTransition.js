@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSafeWebGLRenderer } from '../core/WebGLRecovery.js';
 
 /**
  * Captures Interface 01 into a composited texture and shatters it into
@@ -49,19 +50,24 @@ export class GlassShatterTransition {
   }
 
   async play(webglCanvas, onMidpoint) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
     const aspect = w / h;
 
-    this.canvas.classList.remove('is-hidden');
-    this.renderer = new THREE.WebGLRenderer({
-      canvas: this.canvas,
-      antialias: true,
-      alpha: true,
-    });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(w, h);
-    this.renderer.setClearColor(0x000000, 0);
+    try {
+      this.canvas.classList.remove('is-hidden');
+      this.renderer = createSafeWebGLRenderer(THREE, this.canvas, {
+        antialias: !this.isMobile,
+        alpha: true,
+      });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2));
+      this.renderer.setSize(w, h);
+      this.renderer.setClearColor(0x000000, 0);
+    } catch {
+      this.canvas.classList.add('is-hidden');
+      onMidpoint?.();
+      return;
+    }
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 50);
@@ -184,23 +190,25 @@ export class GlassShatterTransition {
         this.renderer.render(this.scene, this.camera);
 
         if (progress < 1) {
-          requestAnimationFrame(tick);
+          this._rafId = requestAnimationFrame(tick);
         } else {
           this.dispose();
           resolve();
         }
       };
-      requestAnimationFrame(tick);
+      this._rafId = requestAnimationFrame(tick);
     });
   }
 
   dispose() {
+    cancelAnimationFrame(this._rafId);
     for (const f of this.fragments) {
       f.mesh.geometry.dispose();
+      f.mesh.material?.dispose?.();
     }
     this.fragments = [];
     this.texture?.dispose();
     this.renderer?.dispose();
-    this.canvas.classList.add('is-hidden');
+    this.canvas?.classList.add('is-hidden');
   }
 }

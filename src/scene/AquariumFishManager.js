@@ -193,10 +193,14 @@ const AQUARIUM_FISH_ROSTER = [
  * the entire aquarium background with natural tail-fin undulation.
  */
 export class AquariumFishManager {
-  constructor(aquariumScene, { onAssetMissing, onAssetLoaded } = {}) {
+  constructor(aquariumScene, { onAssetMissing, onAssetLoaded, isMobile = false } = {}) {
     this.scene = aquariumScene;
     this.onAssetMissing = onAssetMissing;
     this.onAssetLoaded = onAssetLoaded;
+    this.isMobile = isMobile;
+    this.activeRoster = isMobile
+      ? AQUARIUM_FISH_ROSTER.filter((_, idx) => [0, 2, 5, 6].includes(idx))
+      : AQUARIUM_FISH_ROSTER;
 
     this.instances = [];
     this.mixers = [];
@@ -210,7 +214,7 @@ export class AquariumFishManager {
 
   async _loadAllSpecies() {
     const loader = new GLTFLoader();
-    const uniqueFiles = Array.from(new Set(AQUARIUM_FISH_ROSTER.map((item) => item.file)));
+    const uniqueFiles = Array.from(new Set(this.activeRoster.map((item) => item.file)));
     const loadedCache = new Map();
     const missing = [];
 
@@ -252,7 +256,7 @@ export class AquariumFishManager {
   _spawnSchool(loadedCache) {
     const availableEntries = Array.from(loadedCache.values());
 
-    AQUARIUM_FISH_ROSTER.forEach((spec, idx) => {
+    this.activeRoster.forEach((spec, idx) => {
       const gltf = loadedCache.get(spec.file) || availableEntries[idx % availableEntries.length];
       if (!gltf) return;
 

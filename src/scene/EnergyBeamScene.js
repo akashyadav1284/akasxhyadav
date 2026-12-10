@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSafeWebGLRenderer } from '../core/WebGLRecovery.js';
 
 const beamVertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -55,9 +56,17 @@ const beamFragmentShader = /* glsl */ `
 export class EnergyBeamScene {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    try {
+      this.renderer = createSafeWebGLRenderer(THREE, canvas, {
+        alpha: true,
+        antialias: false,
+      });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    } catch {
+      this.renderer = null;
+      return;
+    }
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -93,7 +102,7 @@ export class EnergyBeamScene {
   }
 
   start() {
-    if (this._running) return;
+    if (!this.renderer || this._running) return;
     this._running = true;
     this.canvas.style.opacity = '1';
     const start = performance.now();
@@ -112,6 +121,8 @@ export class EnergyBeamScene {
     this._running = false;
     cancelAnimationFrame(this._raf);
     window.removeEventListener('resize', this._onResize);
-    this.renderer.dispose();
+    this.mesh?.geometry?.dispose();
+    this.mesh?.material?.dispose();
+    this.renderer?.dispose();
   }
 }

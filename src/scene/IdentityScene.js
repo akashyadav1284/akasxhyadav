@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { particleVertexShader, particleFragmentShader } from '../shaders/particleShaders.js';
 import { photoRevealVertexShader, photoRevealFragmentShader } from '../shaders/photoRevealShaders.js';
 import { buildParticleSculptureGeometry } from '../geometry/ParticleSculptureBuilder.js';
+import {
+  attachContextLossHandlers,
+  createAdaptiveDprController,
+  createSafeWebGLRenderer,
+} from '../core/WebGLRecovery.js';
 
 /**
  * Checks if WebGL is available in the current browser.
@@ -11,7 +16,7 @@ export function isWebGLAvailable() {
     const canvas = document.createElement('canvas');
     return !!(
       window.WebGLRenderingContext &&
-      (canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))
+      (canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))
     );
   } catch {
     return false;
@@ -19,17 +24,19 @@ export function isWebGLAvailable() {
 }
 
 export class IdentityScene {
-  constructor(canvas, config) {
+  constructor(canvas, config, { onContextLost, onContextRestored } = {}) {
     this.canvas = canvas;
     this.config = config;
+    this._contextLost = false;
+    this._disposed = false;
 
-    this.renderer = new THREE.WebGLRenderer({
-      canvas,
+    this.renderer = createSafeWebGLRenderer(THREE, canvas, {
       antialias: false,
       alpha: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(config.dpr);
+    this._dprCtrl = createAdaptiveDprController(this.renderer, { maxDpr: config.dpr, minDpr: 1.0 });
+    this.renderer.setPixelRatio(this._dprCtrl.dpr);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setClearColor(0x000000, 0);
 
@@ -44,7 +51,9 @@ export class IdentityScene {
 
     this.clock = new THREE.Clock();
     this.sculpturePoints = null;
+    this.occlusionMesh = null;
     this.photoMesh = null;
+    this.photoTexture = null;
     this.dustPoints = null;
     this.preloaderRing = null;
 
@@ -52,6 +61,17 @@ export class IdentityScene {
     this._createAtmosphericDust();
     this._onResize = this.handleResize.bind(this);
     window.addEventListener('resize', this._onResize);
+    this._detachContextLoss = attachContextLossHandlers(canvas, {
+      onLost: () => {
+        this._contextLost = true;
+        onContextLost?.();
+      },
+      onRestored: () => {
+        this._contextLost = false;
+        this._dprCtrl.resetClock();
+        onContextRestored?.();
+      },
+    });
   }
 
   _createPreloaderRing() {
@@ -166,12 +186,12 @@ export class IdentityScene {
     this.scene.add(this.sculpturePoints);
 
     // 2. Stationary photo reveal plane
-    const photoTexture = new THREE.Texture(assets.photoImg);
-    photoTexture.needsUpdate = true;
-    photoTexture.colorSpace = THREE.SRGBColorSpace;
+    this.photoTexture = new THREE.Texture(assets.photoImg);
+    this.photoTexture.needsUpdate = true;
+    this.photoTexture.colorSpace = THREE.SRGBColorSpace;
 
     this.photoUniforms = {
-      uPhotoTexture: { value: photoTexture },
+      uPhotoTexture: { value: this.photoTexture },
       uRevealProgress: { value: 0 },
     };
 
@@ -195,7 +215,9 @@ export class IdentityScene {
     }
   }
 
-  update(dt, cursorTracker) {
+  update(dt, cursorTracker, now = performance.now()) {
+    if (this._disposed || this._contextLost) return;
+    this._dprCtrl?.sample(now);
     const elapsed = this.clock.getElapsedTime();
 
     if (this.preloaderRing && this.preloaderRing.visible) {
@@ -221,15 +243,29 @@ export class IdentityScene {
   }
 
   handleResize() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    if (this._disposed) return;
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this._dprCtrl?.refreshMax();
     this.renderer.setSize(w, h);
   }
 
   dispose() {
+    if (this._disposed) return;
+    this._disposed = true;
     window.removeEventListener('resize', this._onResize);
-    this.renderer.dispose();
+    this._detachContextLoss?.();
+    [this.preloaderRing, this.dustPoints, this.sculpturePoints, this.occlusionMesh, this.photoMesh].forEach(
+      (obj) => {
+        if (!obj) return;
+        obj.geometry?.dispose();
+        if (Array.isArray(obj.material)) obj.material.forEach((m) => m?.dispose());
+        else obj.material?.dispose();
+      }
+    );
+    this.photoTexture?.dispose();
+    this.renderer?.dispose();
   }
 }

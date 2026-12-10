@@ -23,6 +23,7 @@ import {
   giantPageShadowVertexShader,
   giantPageShadowFragmentShader,
 } from '../shaders/journalPageShaders.js';
+import { attachContextLossHandlers, createSafeWebGLRenderer } from '../core/WebGLRecovery.js';
 
 const PW = 2.72;
 const PH = 3.16;
@@ -38,14 +39,12 @@ export class ProjectJournalScene {
   constructor({
     onReturnToExpertise,
     onReturnHome,
-    onJournalReleased,
     onSkipToNextSection,
     scrollLock,
     reducedMotion = false,
   } = {}) {
     this.onReturnToExpertise = onReturnToExpertise;
     this.onReturnHome = onReturnHome;
-    this.onJournalReleased = onJournalReleased;
     this.onSkipToNextSection = onSkipToNextSection;
     this.scrollLock = scrollLock;
     this.reducedMotion = reducedMotion;
@@ -71,16 +70,13 @@ export class ProjectJournalScene {
     this.nextBtn = document.getElementById('pj-next-btn');
     this.stepLabelEl = document.getElementById('pj-step-label');
     this.pipsContainer = document.getElementById('pj-pips');
-    this.releasedBanner = document.getElementById('pj-released-banner');
-    this.reopenBtn = document.getElementById('pj-reopen-btn');
     this.mobileReader = document.getElementById('pj-mobile-reader');
 
     this.projects = JOURNAL_PROJECTS;
     this.archiveChapter = JOURNAL_ARCHIVE_CHAPTER;
-    // Steps: 0 = Closed #F45B28 Creative Archive Cover, 1 = Spread 0 (TOC), 2..6 = Projects 01..05, 7 = Archive Chapter, 8 = Closing, 9 = Released
+    // Steps: 0 = Closed #F45B28 Creative Archive Cover, 1 = Spread 0 (TOC), 2..6 = Projects 01..05, 7 = Archive Chapter, 8 = Closing
     this.archiveStep = this.projects.length + 2;
     this.totalSpreads = this.projects.length + 3;
-    this.finalReleasedStep = this.totalSpreads + 1;
     this._preloadedUrls = new Set();
 
     this.currentStep = 0;
@@ -91,6 +87,9 @@ export class ProjectJournalScene {
     this._cooldownUntil = 0;
     this._awaitFreshScrollIntent = false;
     this._lastWheelEventMs = 0;
+    this._enteredAt = 0;
+    this._wheelAccum = 0;
+    this._wheelGestureDir = 0;
     this._touchActive = false;
     this._touchStartY = 0;
     this._rafId = null;
@@ -178,8 +177,7 @@ export class ProjectJournalScene {
       const w = Math.max(1, window.innerWidth);
       const h = Math.max(1, window.innerHeight);
 
-      this.renderer = new THREE.WebGLRenderer({
-        canvas: this.canvas,
+      this.renderer = createSafeWebGLRenderer(THREE, this.canvas, {
         alpha: true,
         antialias: true,
         powerPreference: 'high-performance',
@@ -205,7 +203,14 @@ export class ProjectJournalScene {
       this.cardTextureBuilder = new ExpertiseCardTextureBuilder(this.renderer);
       this._buildTexturesAndRig();
       this._updateCameraFraming(true);
+      this._detachContextLoss = attachContextLossHandlers(this.canvas, {
+        onLost: () => this._stopRenderLoop(),
+        onRestored: () => {
+          if (this.isActive && !this._isMobile) this._startRenderLoop();
+        },
+      });
     } catch {
+      this.renderer = null;
       // Fallback handled seamlessly by 2D/DOM stage
     }
   }
@@ -791,23 +796,61 @@ export class ProjectJournalScene {
 
   _bindEvents() {
     this._onWheel = (e) => {
-      if (!this.isActive || this._isMobile) return;
+      if (!this.isActive) return;
+
+      const scale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 400 : 1;
+      const dx = (e.deltaX || 0) * scale;
+      const dy = (e.deltaY || 0) * scale;
+      const delta = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+
+      // Allow genuine inner scrollable content (e.g. mobile reader or compact laptops) to scroll before turning pages
+      let node = e.target instanceof Element ? e.target : null;
+      while (node && node !== this.section) {
+        const style = window.getComputedStyle(node);
+        const canScrollY = (style.overflowY === 'auto' || style.overflowY === 'scroll') && node.scrollHeight > node.clientHeight + 4;
+        if (canScrollY) {
+          const atTop = node.scrollTop <= 1;
+          const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 2;
+          if ((delta > 0 && !atBottom) || (delta < 0 && !atTop)) {
+            return;
+          }
+          break;
+        }
+        node = node.parentElement;
+      }
+
       e.preventDefault();
+      if (Math.abs(delta) < 0.5) return;
+
       const now = performance.now();
       const gap = now - this._lastWheelEventMs;
       this._lastWheelEventMs = now;
 
-      if (this._isAnimating || now < this._cooldownUntil) return;
-
-      // Consume any leftover wheel inertia from Expertise / transition before opening the book
-      if (this._awaitFreshScrollIntent) {
-        if (gap < 260) return;
-        if (Math.abs(e.deltaY) < 24) return;
-        this._awaitFreshScrollIntent = false;
+      if (this._isAnimating || now < this._cooldownUntil) {
+        this._wheelAccum = 0;
+        return;
       }
 
-      if (Math.abs(e.deltaY) < 18) return;
-      if (e.deltaY > 0) this.nextStep();
+      // Discard only brief leftover transition momentum without locking out continuous trackpad gestures
+      if (this._awaitFreshScrollIntent) {
+        if (gap < 140 && now - this._enteredAt < 650) {
+          this._wheelAccum = 0;
+          return;
+        }
+        this._awaitFreshScrollIntent = false;
+        this._wheelAccum = 0;
+      }
+
+      const dir = delta > 0 ? 1 : -1;
+      if (gap > 140 || (this._wheelGestureDir !== 0 && this._wheelGestureDir !== dir)) {
+        this._wheelAccum = 0;
+      }
+      this._wheelGestureDir = dir;
+      this._wheelAccum += delta;
+
+      if (Math.abs(this._wheelAccum) < 28) return;
+      this._wheelAccum = 0;
+      if (dir > 0) this.nextStep();
       else this.prevStep();
     };
 
@@ -828,7 +871,18 @@ export class ProjectJournalScene {
       if (!this._touchActive || !this.isActive || this._isAnimating || performance.now() < this._cooldownUntil) return;
       const curY = e.touches[0]?.clientY || 0;
       const delta = this._touchStartY - curY;
-      if (Math.abs(delta) < 34) return;
+      // In single-page mobile reader mode, let the user scroll vertically freely through project content;
+      // only flip chapters on strong deliberate swipe when already at top/bottom boundary.
+      if (this._isMobile && this.section) {
+        const maxScroll = Math.max(0, this.section.scrollHeight - this.section.clientHeight);
+        const atTop = this.section.scrollTop <= 2;
+        const atBottom = maxScroll <= 2 || this.section.scrollTop >= maxScroll - 4;
+        if ((delta > 0 && !atBottom) || (delta < 0 && !atTop) || Math.abs(delta) < 68) {
+          return;
+        }
+      } else if (Math.abs(delta) < 34) {
+        return;
+      }
       this._touchActive = false;
       this._awaitFreshScrollIntent = false;
       if (delta > 0) this.nextStep();
@@ -903,7 +957,6 @@ export class ProjectJournalScene {
     this.skipBtn?.addEventListener('click', () => this.skipProjects());
     this.prevBtn?.addEventListener('click', () => this.prevStep());
     this.nextBtn?.addEventListener('click', () => this.nextStep());
-    this.reopenBtn?.addEventListener('click', () => this.goToStep(this.totalSpreads));
     this.canvas?.addEventListener('click', () => {
       if (this.isActive && !this._isAnimating && this.currentStep === 0) {
         this.nextStep();
@@ -1297,7 +1350,8 @@ export class ProjectJournalScene {
     this._stopPolaroidFloat();
     this._stopRenderLoop();
     this._isAnimating = true;
-    this.isActive = true;
+    // Keep Projects interactions & foreground UI disabled until onComplete finishes
+    this.isActive = false;
     this._isMobile = window.innerWidth <= MOBILE_BP;
     this.currentStep = 0;
     this._awaitFreshScrollIntent = true;
@@ -1307,10 +1361,11 @@ export class ProjectJournalScene {
     await this.preload();
     const snapshot = expertiseScene?.captureTransitionSnapshot();
 
-    this.section.classList.remove('is-hidden', 'is-released', 'is-metamorphosing');
-    this.section.classList.add('is-visible', 'is-ui-locked');
-    this.releasedBanner?.classList.add('is-hidden');
+    this.section.classList.remove('is-hidden', 'is-closing-popup');
+    this.section.classList.add('is-visible', 'is-metamorphosing', 'is-ui-locked');
     this.spreadStage?.classList.remove('is-visible');
+    if (this.bookmarksEl) this.bookmarksEl.classList.remove('is-visible');
+    this._hideDeskOverlays(false);
 
     if (this.reducedMotion) {
       onCoverTakeover?.();
@@ -1323,7 +1378,8 @@ export class ProjectJournalScene {
           duration: 0.35,
           ease: 'power2.out',
           onComplete: () => {
-            this.section?.classList.remove('is-ui-locked');
+            this.section?.classList.remove('is-metamorphosing', 'is-ui-locked');
+            this.isActive = true;
             this._isAnimating = false;
             this._awaitFreshScrollIntent = true;
             this._cooldownUntil = performance.now() + 650;
@@ -1347,8 +1403,9 @@ export class ProjectJournalScene {
         ease: 'power2.out',
         onComplete: () => {
           onCoverTakeover?.();
-          this.section?.classList.remove('is-ui-locked');
+          this.section?.classList.remove('is-metamorphosing', 'is-ui-locked');
           this.section.style.opacity = '';
+          this.isActive = true;
           this._isAnimating = false;
           this._awaitFreshScrollIntent = true;
           this._cooldownUntil = performance.now() + 650;
@@ -1402,10 +1459,14 @@ export class ProjectJournalScene {
     if (this.rightStackMesh) this.rightStackMesh.visible = true;
     this._setCoverOpacity(1, false);
     this._syncRestingPaperTextures(0);
-    this._showDeskOverlays(false);
+    // Keep all foreground typography, photographs, navbar & controls hidden during the Giant Page Turn
+    this._hideDeskOverlays(false);
     this._stopPolaroidFloat();
     this._updateControlsUI();
     this._applyPose();
+
+    const navEl = this.section.querySelector('.pj-nav');
+    const controlsEl = this.section.querySelector('.pj-controls');
 
     const turnState = { progress: 0.0 };
     if (this.giantPageMesh && this.giantPageUniforms) {
@@ -1424,7 +1485,10 @@ export class ProjectJournalScene {
     expertiseScene?.hideCardsForThreeTakeover();
     onCoverTakeover?.();
 
-    gsap.ticker.lagSmoothing(0);
+    // Advance GSAP ticker once so synchronous snapshot/shader compile doesn't jump frame 1,
+    // while keeping normal lagSmoothing so slow GPUs still progress at real wall-clock speed (~3.0s)
+    gsap.ticker.tick();
+    gsap.ticker.lagSmoothing(500, 33);
 
     const tl = gsap.timeline({
       onUpdate: () => {
@@ -1437,13 +1501,22 @@ export class ProjectJournalScene {
         gsap.ticker.lagSmoothing(500, 33);
         if (this.giantPageMesh) this.giantPageMesh.visible = false;
         if (this.giantShadowMesh) this.giantShadowMesh.visible = false;
-        this.section?.classList.remove('is-ui-locked');
+
+        // Only after the Giant Page Turn finishes completely: reveal Projects UI & enable interactions
+        this.section?.classList.remove('is-metamorphosing', 'is-ui-locked');
+        this.isActive = true;
         this._isAnimating = false;
         this._awaitFreshScrollIntent = true;
+        this._enteredAt = performance.now();
         this._lastWheelEventMs = performance.now();
-        this._cooldownUntil = performance.now() + 700;
+        this._wheelAccum = 0;
+        this._cooldownUntil = performance.now() + 260;
+
+        this._showDeskOverlays(true);
+        if (navEl) gsap.fromTo(navEl, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.42, ease: 'power2.out', clearProps: 'transform,opacity' });
+        if (controlsEl) gsap.fromTo(controlsEl, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.42, ease: 'power2.out', clearProps: 'transform,opacity' });
+
         this.scrollLock?.unlock();
-        this._startPolaroidFloat();
         this._startRenderLoop();
         onComplete?.();
       },
@@ -1478,8 +1551,7 @@ export class ProjectJournalScene {
     this.preload();
     this._updateStageTheme(0);
 
-    this.section.classList.remove('is-hidden', 'is-released', 'is-metamorphosing', 'is-ui-locked');
-    this.releasedBanner?.classList.add('is-hidden');
+    this.section.classList.remove('is-hidden', 'is-metamorphosing', 'is-closing-popup', 'is-ui-locked');
     this.spreadStage?.classList.remove('is-visible');
 
     const { closedZ } = this._getTargetCameraDistances();
@@ -1491,7 +1563,9 @@ export class ProjectJournalScene {
       this.section.classList.add('is-visible');
       this._applyImmediateStep();
       this._isAnimating = false;
-      this._cooldownUntil = performance.now() + 600;
+      this._enteredAt = performance.now();
+      this._wheelAccum = 0;
+      this._cooldownUntil = performance.now() + 240;
       this.scrollLock?.unlock();
       return;
     }
@@ -1526,8 +1600,10 @@ export class ProjectJournalScene {
       onComplete: () => {
         this._isAnimating = false;
         this._awaitFreshScrollIntent = this.currentStep === 0;
+        this._enteredAt = performance.now();
         this._lastWheelEventMs = performance.now();
-        this._cooldownUntil = performance.now() + 650;
+        this._wheelAccum = 0;
+        this._cooldownUntil = performance.now() + 260;
         this._updateControlsUI();
         this.scrollLock?.unlock();
       },
@@ -1551,9 +1627,12 @@ export class ProjectJournalScene {
     this._stopPolaroidFloat();
     this._stopRenderLoop();
     this._isAnimating = true;
+    this.isActive = false;
     this._touchActive = false;
     this.scrollLock?.lock();
     this.spreadStage?.classList.remove('is-visible');
+    if (this.bookmarksEl) this.bookmarksEl.classList.remove('is-visible');
+    this._hideDeskOverlays(false);
     this.section?.classList.add('is-metamorphosing', 'is-ui-locked');
 
     const domBackdrop = this.section.querySelector('.pj-backdrop');
@@ -1610,7 +1689,8 @@ export class ProjectJournalScene {
     this.renderer?.render(this.scene, this.camera);
 
     const turnStart = isOpen ? 0.32 : 0.0;
-    gsap.ticker.lagSmoothing(0);
+    // Cap lag spike from synchronous shader compile / snapshot upload so the 3.00s curl never snaps to 100%
+    gsap.ticker.lagSmoothing(80, 16);
 
     const tl = gsap.timeline({
       onUpdate: () => {
@@ -1717,36 +1797,102 @@ export class ProjectJournalScene {
     this._setCoverOpacity(1, false);
     this.spreadStage?.classList.remove('is-visible');
     this._hideDeskOverlays(false);
-    if (this.releasedBanner) {
-      gsap.set(this.releasedBanner, { clearProps: 'opacity,transform,scale' });
-      this.releasedBanner.classList.add('is-hidden');
-    }
     this.section?.classList.add('is-hidden');
-    this.section?.classList.remove('is-visible', 'is-released', 'is-metamorphosing', 'is-ui-locked');
+    this.section?.classList.remove('is-visible', 'is-metamorphosing', 'is-closing-popup', 'is-ui-locked');
+  }
+
+  /**
+   * Phase 1 of the Pop-Up Book transition (0.00s -> ~0.72s):
+   * Fades journal UI chrome, gently centers & zooms the book, and closes the
+   * hardbound orange cover cleanly before handing over to PopUpBookTransition.
+   */
+  playPopUpCloseForCodingCity({ onCoverClosed } = {}) {
+    if (!this.isActive || this._isAnimating) return;
+    this._tl?.kill();
+    this._deskTl?.kill();
+    this._revealTl?.kill();
+    this._stopPolaroidFloat();
+    this._isAnimating = true;
+    this._awaitFreshScrollIntent = false;
+
+    this.section?.classList.add('is-closing-popup', 'is-ui-locked');
+    this.spreadStage?.classList.remove('is-visible');
+    if (this.bookmarksEl) this.bookmarksEl.classList.remove('is-visible');
+    if (this.turningSheetMesh) this.turningSheetMesh.visible = false;
+    if (this.leftUniforms) this.leftUniforms.uTurnShadow.value = 0;
+    if (this.rightUniforms) this.rightUniforms.uTurnShadow.value = 0;
+    this._hideDeskOverlays(this.currentStep === 0);
+
+    if (this._isMobile || this.reducedMotion || !this.renderer) {
+      onCoverClosed?.({ coverAssets: this.coverAssets });
+      return;
+    }
+
+    const { closedZ } = this._getTargetCameraDistances();
+    const wasOpen = this.currentStep >= 1;
+    const closeDur = wasOpen ? 0.72 : 0.48;
+
+    if (this.section) {
+      this.section.style.backgroundColor = '#ede5d6';
+    }
+
+    this._tl = gsap.timeline({
+      onComplete: () => {
+        onCoverClosed?.({ coverAssets: this.coverAssets });
+      },
+    });
+
+    this._tl.to(this._pose, {
+      coverAngle: 0,
+      bookX: -COVER_W * 0.5,
+      bookY: 0,
+      bookZ: 0,
+      bookTiltX: -0.15,
+      bookRotY: 0,
+      bookScale: 1,
+      camX: 0,
+      camY: 0,
+      cameraZ: closedZ * 0.88,
+      shadowOpacity: 0.26,
+      duration: closeDur,
+      ease: 'power2.inOut',
+    });
   }
 
   skipProjects() {
     if (!this.isActive || this._isAnimating) return;
-    if (this.currentStep >= this.finalReleasedStep) {
-      if (typeof this.onSkipToNextSection === 'function') {
-        this.onSkipToNextSection();
-      } else if (this.releasedBanner && !this.reducedMotion) {
-        gsap.fromTo(
-          this.releasedBanner,
-          { scale: 0.985 },
-          { scale: 1, duration: 0.32, ease: 'power2.out' }
-        );
-        window.dispatchEvent(new CustomEvent('journal:released'));
-      }
-      return;
-    }
-    this.goToStep(this.finalReleasedStep);
+    this.onSkipToNextSection?.();
   }
 
   nextStep() {
     if (!this.isActive || this._isAnimating) return;
-    if (this.currentStep >= this.finalReleasedStep) return;
+    if (this.currentStep >= this.totalSpreads) {
+      this.onSkipToNextSection?.();
+      return;
+    }
     this.goToStep(this.currentStep + 1);
+  }
+
+  pauseForNextSection() {
+    this.hideForOutside();
+  }
+
+  restoreFromNextSection() {
+    if (!this.section) return;
+    this.preload();
+    this.isActive = true;
+    this._isAnimating = false;
+    this._enteredAt = performance.now();
+    this._wheelAccum = 0;
+    this._cooldownUntil = performance.now() + 260;
+    this._awaitFreshScrollIntent = false;
+    this.scrollLock?.unlock();
+    this.section.classList.remove('is-hidden', 'is-metamorphosing', 'is-closing-popup', 'is-ui-locked');
+    this.section.classList.add('is-visible');
+    this.currentStep = this.totalSpreads;
+    this._applyImmediateStep();
+    this._startRenderLoop();
+    gsap.fromTo(this.section, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power2.out' });
   }
 
   prevStep() {
@@ -1759,7 +1905,7 @@ export class ProjectJournalScene {
   }
 
   goToStep(targetStep) {
-    const clamped = Math.max(0, Math.min(this.finalReleasedStep, targetStep));
+    const clamped = Math.max(0, Math.min(this.totalSpreads, targetStep));
     if (!this.isActive || this._isAnimating || clamped === this.currentStep) return;
 
     const fromStep = this.currentStep;
@@ -1767,45 +1913,10 @@ export class ProjectJournalScene {
     this._revealTl?.kill();
 
     if (this._isMobile || this.reducedMotion) {
-      if (clamped === this.finalReleasedStep && this._isMobile && !this.reducedMotion) {
-        this._tl?.kill();
-        this._tl = gsap.timeline({
-          onComplete: () => {
-            this.currentStep = this.finalReleasedStep;
-            this._applyImmediateStep();
-            if (this.mobileReader) gsap.set(this.mobileReader, { clearProps: 'opacity,transform' });
-            if (this.releasedBanner) {
-              gsap.fromTo(
-                this.releasedBanner,
-                { opacity: 0, y: 12 },
-                { opacity: 1, y: 0, duration: 0.36, ease: 'power3.out' }
-              );
-            }
-            this._isAnimating = false;
-            this._cooldownUntil = performance.now() + 240;
-            this.onJournalReleased?.();
-            window.dispatchEvent(new CustomEvent('journal:released'));
-            this.onSkipToNextSection?.();
-          },
-        });
-        if (this.mobileReader) {
-          this._tl.to(this.mobileReader, { opacity: 0, y: -16, duration: 0.26, ease: 'power2.in' });
-        }
-        return;
-      }
-
-      if (fromStep === this.finalReleasedStep && this.releasedBanner) {
-        gsap.set(this.releasedBanner, { clearProps: 'opacity,transform,scale' });
-      }
       this.currentStep = clamped;
       this._applyImmediateStep();
       this._isAnimating = false;
       this._cooldownUntil = performance.now() + 220;
-      if (clamped === this.finalReleasedStep) {
-        this.onJournalReleased?.();
-        window.dispatchEvent(new CustomEvent('journal:released'));
-        this.onSkipToNextSection?.();
-      }
       return;
     }
 
@@ -1860,124 +1971,6 @@ export class ProjectJournalScene {
           ease: 'power2.inOut',
         })
         .call(() => this._showDeskOverlays(true), null, 0.44);
-      return;
-    }
-
-    // Final Close & Release (from ANY spread or closed cover -> Released / Next Section)
-    if (clamped === this.finalReleasedStep) {
-      this.currentStep = this.finalReleasedStep;
-      this._hideDeskOverlays(fromStep === 0);
-      this._updateStageTheme(0);
-      if (this.turningSheetMesh) this.turningSheetMesh.visible = false;
-      if (this.leftUniforms) this.leftUniforms.uTurnShadow.value = 0;
-      if (this.rightUniforms) this.rightUniforms.uTurnShadow.value = 0;
-
-      const wasOpen = fromStep >= 1;
-      const liftStart = wasOpen ? 0.52 : 0.12;
-      const bannerStart = liftStart + 0.34;
-
-      this._tl = gsap.timeline({
-        onComplete: () => {
-          this.section?.classList.add('is-released');
-          if (this.releasedBanner) gsap.set(this.releasedBanner, { clearProps: 'opacity,transform' });
-          this._isAnimating = false;
-          this._cooldownUntil = performance.now() + 420;
-          this._updateControlsUI();
-          this.onJournalReleased?.();
-          window.dispatchEvent(new CustomEvent('journal:released'));
-          this.onSkipToNextSection?.();
-        },
-      });
-
-      this._tl
-        .to(
-          this._pose,
-          {
-            coverAngle: 0,
-            bookX: -COVER_W * 0.5,
-            bookTiltX: -0.14,
-            bookRotY: 0,
-            camX: 0,
-            camY: 0,
-            cameraZ: closedZ,
-            duration: wasOpen ? 0.68 : 0.24,
-            ease: 'power2.inOut',
-          },
-          0
-        )
-        .to(
-          this._pose,
-          {
-            bookY: 5.4,
-            shadowOpacity: 0,
-            duration: 0.56,
-            ease: 'power2.in',
-          },
-          liftStart
-        )
-        .call(
-          () => {
-            if (!this.releasedBanner) return;
-            gsap.set(this.releasedBanner, { opacity: 0, y: 16 });
-            this.releasedBanner.classList.remove('is-hidden');
-          },
-          null,
-          bannerStart
-        )
-        .to(
-          this.releasedBanner || {},
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.44,
-            ease: 'power3.out',
-          },
-          bannerStart + 0.02
-        );
-      return;
-    }
-
-    // Reopen from Released State
-    if (fromStep === this.finalReleasedStep) {
-      this.section?.classList.remove('is-released');
-      this.releasedBanner?.classList.add('is-hidden');
-      if (this.releasedBanner) gsap.set(this.releasedBanner, { clearProps: 'opacity,transform,scale' });
-      this.currentStep = clamped;
-      const isClosingToClosed = clamped === 0;
-      this._syncRestingPaperTextures(Math.max(0, clamped - 1));
-      this._updateStageTheme(clamped);
-      this._tl = gsap.timeline({
-        onComplete: () => this._onSpreadSettled(),
-      });
-      this._tl.to(
-        this._pose,
-        { bookY: 0, shadowOpacity: isClosingToClosed ? 0.24 : 0.3, duration: 0.56, ease: 'power3.out' },
-        0
-      );
-      if (!isClosingToClosed) {
-        this._hideDeskOverlays(false);
-        this._tl.to(
-          this._pose,
-          {
-            coverAngle: Math.PI * 0.985,
-            bookX: 0,
-            bookTiltX: -0.03,
-            bookRotY: 0,
-            cameraZ: openZ,
-            duration: 0.82,
-            ease: 'power2.inOut',
-          },
-          0.26
-        );
-      } else {
-        this._tl
-          .to(
-            this._pose,
-            { bookTiltX: -0.10, bookRotY: 0.17, duration: 0.42, ease: 'power2.out' },
-            0.2
-          )
-          .call(() => this._showDeskOverlays(true), null, 0.26);
-      }
       return;
     }
 
@@ -2111,7 +2104,8 @@ export class ProjectJournalScene {
 
   _onSpreadSettled() {
     this._isAnimating = false;
-    this._cooldownUntil = performance.now() + 420;
+    this._wheelAccum = 0;
+    this._cooldownUntil = performance.now() + 120;
     this._updateControlsUI();
     this._preloadAdjacentAssets(this.currentStep);
 
@@ -2127,36 +2121,25 @@ export class ProjectJournalScene {
   }
 
   _applyImmediateStep() {
-    if (this.currentStep === this.finalReleasedStep) {
-      this.section?.classList.add('is-released');
-      this.releasedBanner?.classList.remove('is-hidden');
-      this._hideDeskOverlays(false);
-      this._updateStageTheme(0);
-      this.spreadStage?.classList.remove('is-visible');
-      this._pose.bookY = 5.4;
-      this._pose.coverAngle = 0;
+    this.section?.classList.remove('is-closing-popup');
+    const { closedZ, openZ } = this._getTargetCameraDistances();
+    const isOpen = this.currentStep >= 1;
+    this._pose.bookX = isOpen ? 0 : -COVER_W * 0.5;
+    this._pose.bookY = 0;
+    this._pose.bookTiltX = isOpen ? -0.03 : -0.10;
+    this._pose.bookRotY = isOpen ? 0 : 0.17;
+    this._pose.bookScale = 1;
+    this._pose.coverAngle = isOpen ? Math.PI * 0.985 : 0;
+    this._pose.camX = 0;
+    this._pose.camY = 0;
+    this._pose.cameraZ = isOpen ? openZ : closedZ;
+    this._pose.shadowOpacity = isOpen ? 0.30 : 0.28;
+    this._updateStageTheme(this.currentStep);
+    this._syncRestingPaperTextures(Math.max(0, this.currentStep - 1));
+    if (this.currentStep === 0) {
+      this._showDeskOverlays(false);
     } else {
-      this.section?.classList.remove('is-released');
-      this.releasedBanner?.classList.add('is-hidden');
-      const { closedZ, openZ } = this._getTargetCameraDistances();
-      const isOpen = this.currentStep >= 1;
-      this._pose.bookX = isOpen ? 0 : -COVER_W * 0.5;
-      this._pose.bookY = 0;
-      this._pose.bookTiltX = isOpen ? -0.03 : -0.10;
-      this._pose.bookRotY = isOpen ? 0 : 0.17;
-      this._pose.bookScale = 1;
-      this._pose.coverAngle = isOpen ? Math.PI * 0.985 : 0;
-      this._pose.camX = 0;
-      this._pose.camY = 0;
-      this._pose.cameraZ = isOpen ? openZ : closedZ;
-      this._pose.shadowOpacity = isOpen ? 0.30 : 0.28;
-      this._updateStageTheme(this.currentStep);
-      this._syncRestingPaperTextures(Math.max(0, this.currentStep - 1));
-      if (this.currentStep === 0) {
-        this._showDeskOverlays(false);
-      } else {
-        this._hideDeskOverlays(false);
-      }
+      this._hideDeskOverlays(false);
     }
 
     this._applyPose();
@@ -2697,9 +2680,9 @@ export class ProjectJournalScene {
     }
     if (this.nextBtn) {
       if (s === 0) this.nextBtn.textContent = 'OPEN JOURNAL →';
-      else if (s === this.totalSpreads) this.nextBtn.textContent = 'CLOSE JOURNAL →';
+      else if (s === this.totalSpreads) this.nextBtn.textContent = 'CODING CITY →';
       else this.nextBtn.textContent = 'NEXT →';
-      this.nextBtn.disabled = s >= this.finalReleasedStep;
+      this.nextBtn.disabled = false;
     }
   }
 
@@ -2894,6 +2877,7 @@ export class ProjectJournalScene {
       this.giantShadowMesh.material?.dispose();
     }
     this._cachedExpertisePageTex?.dispose();
+    this._detachContextLoss?.();
     this.cardTextureBuilder?.dispose();
     this.textureBuilder?.dispose();
     this.renderer?.dispose();

@@ -29,9 +29,19 @@
 }
 
 .pj-section.is-metamorphosing .pj-nav,
-.pj-section.is-metamorphosing .pj-controls {
-  opacity: 0;
-  pointer-events: none;
+.pj-section.is-metamorphosing .pj-controls,
+.pj-section.is-metamorphosing .pj-desk-stage,
+.pj-section.is-metamorphosing .pj-spread-stage,
+.pj-section.is-metamorphosing .pj-bookmarks,
+.pj-section.is-closing-popup .pj-nav,
+.pj-section.is-closing-popup .pj-controls,
+.pj-section.is-closing-popup .pj-desk-stage,
+.pj-section.is-closing-popup .pj-spread-stage,
+.pj-section.is-closing-popup .pj-bookmarks {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
 }
 
 /* Warm Ivory Textured Editorial Desk (#F4EFE5) with subtle directional lighting & paper grain */
@@ -1412,68 +1422,6 @@
 .pj-pip.is-active {
   width: 20px;
   background: #f45b28;
-}
-
-/* Released End State */
-.pj-released-banner {
-  position: fixed;
-  inset: 0;
-  z-index: 16;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 84px 24px 96px;
-  gap: 14px;
-}
-
-.pj-released-banner.is-hidden {
-  display: none;
-}
-
-.pj-rel-eyebrow {
-  font-family: 'Space Mono', monospace;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  color: #f45b28;
-}
-
-.pj-rel-title {
-  margin: 0;
-  font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
-  font-size: clamp(2.2rem, 5.2vw, 4.2rem);
-  font-weight: 800;
-  color: #191919;
-  letter-spacing: -0.03em;
-}
-
-.pj-rel-sub {
-  margin: 0;
-  max-width: 44ch;
-  color: #4f493f;
-  line-height: 1.55;
-}
-
-.pj-rel-btn {
-  margin-top: 8px;
-  padding: 11px 24px;
-  border-radius: 999px;
-  border: 1.5px solid #f45b28;
-  background: #f45b28;
-  color: #fcf8ed;
-  font-family: 'Space Mono', monospace;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.pj-rel-btn:hover {
-  background: #191919;
-  border-color: #191919;
 }
 
 /* Accessibility helper */

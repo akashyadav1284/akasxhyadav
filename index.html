@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Akash Yadav</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,7 +12,7 @@
     />
     <link rel="stylesheet" href="/src/styles/main.css" />
   </head>
-  <body class="scroll-locked">
+  <body>
     <main id="identity-stage" class="identity-stage" aria-label="Cinematic Digital Identity Reveal">
       <!-- Background oversized Anton typography -->
       <div id="bg-typography" class="bg-typography" aria-hidden="true">
@@ -40,11 +40,33 @@
         <span class="reveal-btn-label">REVEAL</span>
       </button>
 
-      <!-- Missing assets / WebGL fallback notice -->
+      <!-- Always-available Skip Intro button for fast mobile / low-power / eager access -->
+      <button
+        id="skip-intro-btn"
+        class="skip-intro-btn"
+        type="button"
+        aria-label="Skip intro and enter portfolio"
+      >
+        SKIP INTRO →
+      </button>
+
+      <!-- Accessible WebGL / Assets static fallback -->
       <div id="fallback-overlay" class="fallback-overlay is-hidden" role="alert">
         <div class="fallback-card">
-          <p id="fallback-title" class="fallback-title">ASSETS REQUIRED</p>
+          <p id="fallback-title" class="fallback-title">EXPERIENCE FALLBACK</p>
           <p id="fallback-message" class="fallback-message"></p>
+          <div class="fallback-actions">
+            <button id="fallback-enter-btn" class="fallback-primary-btn" type="button">
+              ENTER PORTFOLIO →
+            </button>
+            <a class="fallback-link" href="?section=project-journal">04 · Project Journal</a>
+            <a class="fallback-link" href="?section=coding-city">05 · Coding City</a>
+          </div>
+          <div class="fallback-profiles">
+            <a href="https://github.com/akashyadav1284" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <a href="https://leetcode.com/u/akashyadav1284/" target="_blank" rel="noopener noreferrer">LeetCode ↗</a>
+            <a href="https://www.linkedin.com/in/akashyadav1284/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+          </div>
         </div>
       </div>
     </main>
@@ -257,14 +279,14 @@
                   <div class="pond-float-wrap" data-pour-item data-float-depth="1.15">
                     <div class="pond-float-card pond-float-card--pill float-anim-6">
                       <span class="float-label">PROJECTS</span>
-                      <span class="float-value float-value--sm">After Project Page</span>
+                      <span class="float-value float-value--sm">9 Projects (5 + 4 Archive)</span>
                     </div>
                   </div>
 
                   <div class="pond-float-wrap pond-offset-up-sm" data-pour-item data-float-depth="0.68">
                     <div class="pond-float-card pond-float-card--pill float-anim-7">
                       <span class="float-label">SKILLS</span>
-                      <span class="float-value float-value--sm">After Skill Set Page</span>
+                      <span class="float-value float-value--sm">20+ Skills (4 Domains)</span>
                     </div>
                   </div>
                 </div>
@@ -927,16 +949,6 @@
       <!-- Simplified Responsive Mobile Magazine Reader (<= 780px) -->
       <div id="pj-mobile-reader" class="pj-mobile-reader"></div>
 
-      <!-- Closing Released State -->
-      <div id="pj-released-banner" class="pj-released-banner is-hidden">
-        <span class="pj-rel-eyebrow">ISSUE 01 COMPLETE · VOL. 01</span>
-        <h2 class="pj-rel-title">MORE TO COME.</h2>
-        <p class="pj-rel-sub">
-          The magazine has closed and released this stage cleanly for the next portfolio interface.
-        </p>
-        <button id="pj-reopen-btn" class="pj-rel-btn" type="button">↺ REOPEN JOURNAL</button>
-      </div>
-
       <!-- Properly Styled Navigation Controls -->
       <div class="pj-controls" role="region" aria-label="Magazine page controls">
         <button id="pj-prev-btn" class="pj-ctrl-btn" type="button">← PREV</button>
@@ -945,6 +957,197 @@
           <div id="pj-pips" class="pj-pips"></div>
         </div>
         <button id="pj-next-btn" class="pj-ctrl-btn" type="button">OPEN JOURNAL →</button>
+      </div>
+    </section>
+
+    <!-- POP-UP BOOK TRANSITION STAGE (PROJECTS 04 -> CODING CITY 05) -->
+    <div id="popup-book-stage" class="pub-stage is-hidden" aria-hidden="true"></div>
+
+    <!-- PHASE 07: 05 / CODING CITY — ARCHITECTURAL MINIATURE EXHIBITION MODEL -->
+    <section
+      id="coding-city"
+      class="cc-section is-hidden"
+      aria-label="05 / Coding City — Architectural Miniature Exhibition Model"
+    >
+      <!-- Full-Bleed Architectural Daylight 3D Canvas -->
+      <canvas id="cc-canvas" class="cc-canvas"></canvas>
+
+      <!-- Subtle Architectural Museum Wayfinding Pins (Projected in Open Air Above Districts) -->
+      <div class="cc-pins-layer" id="cc-pins-layer" aria-hidden="true">
+        <button id="cc-pin-github" class="cc-map-pin cc-map-pin--gh" type="button">
+          <span class="cc-pin-index">01 · WEST BANK</span>
+          <span class="cc-pin-name">GitHub District</span>
+          <span id="cc-pin-gh-stat" class="cc-pin-stat is-skeleton">Syncing telemetry…</span>
+        </button>
+
+        <button id="cc-pin-leetcode" class="cc-map-pin cc-map-pin--lc" type="button">
+          <span class="cc-pin-index">02 · EAST BANK</span>
+          <span class="cc-pin-name">LeetCode District</span>
+          <span id="cc-pin-lc-stat" class="cc-pin-stat is-skeleton">Syncing telemetry…</span>
+        </button>
+      </div>
+
+      <!-- Subtle Paper Tooltip on Landmark Hover -->
+      <div id="cc-tooltip" class="cc-tooltip is-hidden" role="status" aria-live="polite">
+        <span id="cc-tooltip-district" class="cc-tooltip-district">GITHUB DISTRICT</span>
+        <div id="cc-tooltip-title" class="cc-tooltip-title">Commercial Tower</div>
+        <div id="cc-tooltip-value" class="cc-tooltip-value">Inspect telemetry</div>
+      </div>
+
+      <!-- Top Editorial Gallery Navigation -->
+      <header class="cc-topbar">
+        <div class="cc-topbar-left">
+          <a href="#home" id="cc-brand" class="cc-brand" aria-label="Return to Hero">AY</a>
+          <span class="cc-section-index">05 / CODING CITY</span>
+        </div>
+
+        <div class="cc-topbar-right">
+          <a
+            class="cc-top-link"
+            href="https://github.com/akashyadav1284"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub ↗
+          </a>
+          <a
+            class="cc-top-link"
+            href="https://leetcode.com/u/akashyadav1284/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            LeetCode ↗
+          </a>
+          <button id="cc-to-journal" class="cc-nav-btn" type="button">
+            ↑ PROJECT JOURNAL
+          </button>
+        </div>
+      </header>
+
+      <!-- Minimal Upper-Left Editorial Masthead (Clear of 3D Skyline) -->
+      <div class="cc-masthead" id="cc-masthead">
+        <p class="cc-masthead-kicker">
+          <span class="cc-kicker-dot" aria-hidden="true"></span>
+          <span>EXHIBITION ATLAS · <span id="cc-hero-profile-name">AKASH YADAV</span> · @akashyadav1284</span>
+          <span id="cc-live-badge" class="cc-live-badge">LIVE SYNC PENDING</span>
+        </p>
+        <h2 class="cc-masthead-title">Coding City</h2>
+        <p class="cc-masthead-sub">
+          Architectural miniature installation driven by live GitHub &amp; LeetCode public data.
+          <span id="cc-last-synced" class="cc-synced-stamp">Syncing…</span>
+        </p>
+      </div>
+
+      <!-- Compact Low-Profile Corner Stat Cards (Anchored Out of the 3D Skyline) -->
+      <button id="cc-compact-gh" class="cc-compact-card cc-compact-card--gh" type="button" aria-label="Open GitHub District Dossier">
+        <div class="cc-cc-head">
+          <span class="cc-cc-tag">01 · GITHUB DISTRICT</span>
+          <span class="cc-cc-arrow" aria-hidden="true">↗</span>
+        </div>
+        <div class="cc-cc-metrics">
+          <div><span>CONTRIBS</span><strong id="cc-card-gh-contribs" class="is-skeleton">···</strong></div>
+          <div><span>REPOS</span><strong id="cc-card-gh-repos" class="is-skeleton">···</strong></div>
+          <div><span>FOLLOWERS</span><strong id="cc-card-gh-followers" class="is-skeleton">···</strong></div>
+          <div><span>STREAK</span><strong id="cc-card-gh-streak" class="is-skeleton">···</strong></div>
+        </div>
+        <div id="cc-card-gh-langs" class="cc-cc-langstrip is-skeleton"></div>
+      </button>
+
+      <button id="cc-compact-lc" class="cc-compact-card cc-compact-card--lc" type="button" aria-label="Open LeetCode District Dossier">
+        <div class="cc-cc-head">
+          <span class="cc-cc-tag">02 · LEETCODE DISTRICT</span>
+          <span class="cc-cc-arrow" aria-hidden="true">↗</span>
+        </div>
+        <div class="cc-cc-metrics">
+          <div><span>SOLVED</span><strong id="cc-card-lc-solved" class="is-skeleton">···</strong></div>
+          <div><span>RANK</span><strong id="cc-card-lc-rank" class="is-skeleton">···</strong></div>
+          <div><span>ACTIVE</span><strong id="cc-card-lc-days" class="is-skeleton">···</strong></div>
+          <div><span>MAIN</span><strong id="cc-card-lc-lang" class="is-skeleton">···</strong></div>
+        </div>
+        <div class="cc-cc-emh" id="cc-card-lc-emh">
+          <span class="is-easy"><i aria-hidden="true"></i>E <b id="cc-card-lc-e">—</b></span>
+          <span class="is-med"><i aria-hidden="true"></i>M <b id="cc-card-lc-m">—</b></span>
+          <span class="is-hard"><i aria-hidden="true"></i>H <b id="cc-card-lc-h">—</b></span>
+        </div>
+      </button>
+
+      <!-- Polished Segmented Bottom Navigation Bar -->
+      <div class="cc-dock" role="navigation" aria-label="Coding City Navigation">
+        <div class="cc-dock-tabs" role="tablist" aria-label="City Views">
+          <button class="cc-dock-tab is-active" type="button" data-cc-focus="overview" role="tab" aria-selected="true">
+            Full Model
+          </button>
+          <button class="cc-dock-tab cc-dock-tab--gh" type="button" data-cc-focus="github" role="tab" aria-selected="false">
+            <span class="cc-tab-swatch"></span>
+            <span>GitHub</span>
+            <span id="cc-dock-gh-chip" class="cc-tab-metric is-skeleton">···</span>
+          </button>
+          <button class="cc-dock-tab cc-dock-tab--lc" type="button" data-cc-focus="leetcode" role="tab" aria-selected="false">
+            <span class="cc-tab-swatch"></span>
+            <span>LeetCode</span>
+            <span id="cc-dock-lc-chip" class="cc-tab-metric is-skeleton">···</span>
+          </button>
+          <button id="cc-expand-btn" class="cc-dock-tab cc-dock-tab--archive" type="button">
+            Full Archive ⤢
+          </button>
+        </div>
+      </div>
+
+      <!-- Architectural Gallery Paper Slide-In District Dossier -->
+      <div id="cc-drawer-backdrop" class="cc-drawer-backdrop is-hidden" aria-hidden="true"></div>
+      <aside
+        id="cc-drawer"
+        class="cc-drawer is-hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cc-drawer-title"
+      >
+        <div class="cc-drawer-header">
+          <div>
+            <span id="cc-drawer-eyebrow" class="cc-drawer-eyebrow">DISTRICT DOSSIER</span>
+            <h3 id="cc-drawer-title" class="cc-drawer-title">GitHub District</h3>
+          </div>
+          <div class="cc-drawer-head-actions">
+            <a
+              id="cc-drawer-profile-link"
+              class="cc-outline-btn"
+              href="https://github.com/akashyadav1284"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Profile ↗
+            </a>
+            <button id="cc-drawer-close" class="cc-close-btn" type="button" aria-label="Close district dossier">
+              ✕
+            </button>
+          </div>
+        </div>
+        <div id="cc-drawer-body" class="cc-drawer-body"></div>
+      </aside>
+
+      <!-- Dual-District Architectural Comparison Sheet -->
+      <div
+        id="cc-expand-modal"
+        class="cc-expand-modal is-hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cc-expand-title"
+      >
+        <div class="cc-expand-shell">
+          <div class="cc-expand-head">
+            <div>
+              <span class="cc-drawer-eyebrow">EXHIBITION TELEMETRY LEDGER · @akashyadav1284</span>
+              <h3 id="cc-expand-title" class="cc-drawer-title">Coding City — Complete Profile Index</h3>
+            </div>
+            <div class="cc-drawer-head-actions">
+              <span id="cc-data-source-note" class="cc-source-note">PUBLIC TELEMETRY</span>
+              <button id="cc-expand-close" class="cc-close-btn" type="button" aria-label="Close full archive">
+                ✕
+              </button>
+            </div>
+          </div>
+          <div id="cc-expand-grid" class="cc-expand-grid"></div>
+        </div>
       </div>
     </section>
 

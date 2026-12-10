@@ -9,10 +9,9 @@ import {
   waterSurfaceFragmentShader,
 } from '../shaders/museumWaterShaders.js';
 import { AquariumFishManager } from './AquariumFishManager.js';
-import { ExpertiseCardsScene } from './ExpertiseCardsScene.js';
-import { ProjectJournalScene } from './ProjectJournalScene.js';
 import { buildAceOfSpadesCard } from '../geometry/AceCardBuilder.js';
 import { loadLiveDeveloperStats } from '../services/LiveStatsService.js';
+import { attachContextLossHandlers, createSafeWebGLRenderer } from '../core/WebGLRecovery.js';
 
 /**
  * Persistent Full-Screen Three.js & GLSL Aquarium Scene for About Me:
@@ -96,6 +95,8 @@ export class AboutMuseumScene {
 
     this._isExpertiseActive = false;
     this._isJournalActive = false;
+    this._isCodingCityActive = false;
+    this._contextLost = false;
     this._aceState = {
       active: false,
       pressurePush: 0,
@@ -108,25 +109,84 @@ export class AboutMuseumScene {
     this.postCamera = null;
     this.postUniforms = null;
 
+    this.expertiseScene = null;
+    this.journalScene = null;
+    this.codingCityScene = null;
+    this.popUpBookTransition = null;
+    this._runJournalToCodingCity = null;
+
     this._initWebGL();
     this._initAceAssets();
     this._bindEvents();
     this._initLiveStats();
+  }
 
-    this.expertiseScene = new ExpertiseCardsScene({
-      onReturnToAbout: () => this.returnFromExpertise(),
-      onReturnHome: () => this.exitToHero(),
-      onEnterJournal: () => this.enterJournalFromExpertise(),
-      onReadyToPreload: () => this.journalScene?.preload(),
-      reducedMotion: this.reducedMotion,
-    });
+  async _ensureExpertiseScene() {
+    if (this.expertiseScene) return this.expertiseScene;
+    if (!this._expertisePromise) {
+      this._expertisePromise = import('./ExpertiseCardsScene.js').then(({ ExpertiseCardsScene }) => {
+        if (!this.expertiseScene) {
+          this.expertiseScene = new ExpertiseCardsScene({
+            onReturnToAbout: () => this.returnFromExpertise(),
+            onReturnHome: () => this.exitToHero(),
+            onEnterJournal: () => this.enterJournalFromExpertise(),
+            onReadyToPreload: () => {
+              this._ensureJournalScene().then((j) => j?.preload());
+            },
+            reducedMotion: this.reducedMotion,
+          });
+        }
+        return this.expertiseScene;
+      });
+    }
+    return this._expertisePromise;
+  }
 
-    this.journalScene = new ProjectJournalScene({
-      onReturnToExpertise: () => this.returnFromJournal(),
-      onReturnHome: () => this.exitToHero(),
-      scrollLock: this.scrollLock,
-      reducedMotion: this.reducedMotion,
-    });
+  async _ensureJournalScene() {
+    if (this.journalScene) return this.journalScene;
+    if (!this._journalPromise) {
+      this._journalPromise = import('./ProjectJournalScene.js').then(({ ProjectJournalScene }) => {
+        if (!this.journalScene) {
+          this.journalScene = new ProjectJournalScene({
+            onReturnToExpertise: () => this.returnFromJournal(),
+            onReturnHome: () => this.exitToHero(),
+            onSkipToNextSection: () => this.enterCodingCityFromJournal(),
+            scrollLock: this.scrollLock,
+            reducedMotion: this.reducedMotion,
+          });
+        }
+        return this.journalScene;
+      });
+    }
+    return this._journalPromise;
+  }
+
+  async _ensureCodingCityStage() {
+    if (!this._cityStagePromise) {
+      this._cityStagePromise = Promise.all([
+        import('./CodingCityScene.js'),
+        import('./PopUpBookTransition.js'),
+      ]).then(([{ CodingCityScene }, { PopUpBookTransition, runJournalToCodingCityTransition }]) => {
+        if (!this.codingCityScene) {
+          this.codingCityScene = new CodingCityScene({
+            onReturnToJournal: () => this.returnFromCodingCity(),
+            onReturnHome: () => this.exitToHero(),
+            scrollLock: this.scrollLock,
+            reducedMotion: this.reducedMotion,
+          });
+        }
+        if (!this.popUpBookTransition) {
+          this.popUpBookTransition = new PopUpBookTransition();
+        }
+        this._runJournalToCodingCity = runJournalToCodingCityTransition;
+        return {
+          codingCityScene: this.codingCityScene,
+          popUpBookTransition: this.popUpBookTransition,
+          runJournalToCodingCityTransition,
+        };
+      });
+    }
+    return this._cityStagePromise;
   }
 
   _initWebGL() {
@@ -136,8 +196,7 @@ export class AboutMuseumScene {
       const w = Math.max(1, window.innerWidth);
       const h = Math.max(1, window.innerHeight);
 
-      this.renderer = new THREE.WebGLRenderer({
-        canvas: this.waterCanvas,
+      this.renderer = createSafeWebGLRenderer(THREE, this.waterCanvas, {
         alpha: true,
         antialias: true,
         powerPreference: 'high-performance',
@@ -203,9 +262,23 @@ export class AboutMuseumScene {
       this._initDiveBubbles();
 
       this.fishManager = new AquariumFishManager(this.aquariumScene, {
+        isMobile: window.innerWidth <= 768,
         onAssetLoaded: () => {
           if (this.reducedMotion && this.isActive) {
             this._renderFrame(0);
+          }
+        },
+      });
+
+      this._detachContextLoss = attachContextLossHandlers(this.waterCanvas, {
+        onLost: () => {
+          this._contextLost = true;
+          this._stopRenderLoop();
+        },
+        onRestored: () => {
+          this._contextLost = false;
+          if (this.isActive && !this._isExpertiseActive && !this._isJournalActive && !this._isCodingCityActive) {
+            this._startRenderLoop();
           }
         },
       });
@@ -274,7 +347,8 @@ export class AboutMuseumScene {
       this.aceCard.group.visible = prevAceVis;
       if (this.aceDropletsPoints) this.aceDropletsPoints.visible = prevDropVis;
     }
-    this.journalScene?.preload();
+    // Do not block or blow mobile VRAM by preloading downstream Journal/CodingCity 3D scenes here;
+    // they lazy-load smoothly right as the user progresses downstream.
   }
 
   _initLiveStats() {
@@ -757,10 +831,10 @@ export class AboutMuseumScene {
         this.aboutSection.classList.add('is-settled', 'is-ui-visible');
         this._isTransitioning = false;
         this.scrollLock?.unlock();
-        if (!this.reducedMotion && this.journalScene) {
+        if (!this.reducedMotion) {
           const scheduleIdle =
             window.requestIdleCallback || ((cb) => setTimeout(cb, 320));
-          scheduleIdle(() => this.journalScene?.preload());
+          scheduleIdle(() => this._ensureExpertiseScene());
         }
       },
     });
@@ -798,11 +872,12 @@ export class AboutMuseumScene {
       )
       .call(
         () => {
-          // Ensure zero homepage elements remain visible once submerged
+          // Ensure zero homepage elements remain visible & pause Interface 03 RAF once submerged
           if (this.interface03) {
             this.interface03.style.display = 'none';
             this.interface03.classList.remove('is-active');
           }
+          this.scene03?.pause();
         },
         null,
         1.62
@@ -853,18 +928,21 @@ export class AboutMuseumScene {
       .to(u.uTransitionActive, { value: 0, duration: 0.3, ease: 'none' }, 2.7);
   }
 
-  enterJournalFromExpertise() {
+  async enterJournalFromExpertise() {
     if (this._isTransitioning || !this._isExpertiseActive) return;
     this._isTransitioning = true;
     this._isExpertiseActive = false;
     this._isJournalActive = true;
     this.scrollLock?.lock();
 
-    this.journalScene?.playTransitionFromExpertise({
+    const journal = await this._ensureJournalScene();
+    journal?.playTransitionFromExpertise({
       expertiseScene: this.expertiseScene,
       onCoverTakeover: () => this.expertiseScene?.pauseForJournal(),
       onComplete: () => {
         this._isTransitioning = false;
+        // Preload Coding City silently once settled in Journal
+        this._ensureCodingCityStage().then(({ codingCityScene }) => codingCityScene?.preload());
       },
     });
   }
@@ -876,21 +954,63 @@ export class AboutMuseumScene {
     this.expertiseScene?.restoreFromJournal();
   }
 
+  async enterCodingCityFromJournal() {
+    if (this._isTransitioning || !this._isJournalActive) return;
+    this._isTransitioning = true;
+    this._isJournalActive = false;
+    this._isCodingCityActive = true;
+    this.scrollLock?.lock();
+
+    try {
+      const { codingCityScene, popUpBookTransition, runJournalToCodingCityTransition } =
+        await this._ensureCodingCityStage();
+
+      runJournalToCodingCityTransition({
+        journalScene: this.journalScene,
+        codingCityScene,
+        popUpTransition: popUpBookTransition,
+        scrollLock: this.scrollLock,
+        reducedMotion: this.reducedMotion,
+        onComplete: () => {
+          this._isTransitioning = false;
+        },
+      });
+    } catch {
+      this._isTransitioning = false;
+      this.scrollLock?.unlock();
+    }
+  }
+
+  returnFromCodingCity() {
+    if (this._isTransitioning || !this._isCodingCityActive) return;
+    this._isTransitioning = true;
+    this._isCodingCityActive = false;
+    this._isJournalActive = true;
+    this.popUpBookTransition?.reset();
+    this.codingCityScene?.hide();
+    this.journalScene?.restoreFromNextSection();
+    this._isTransitioning = false;
+    this.scrollLock?.unlock();
+  }
+
   exitToHero() {
-    if ((!this.isActive && !this._isExpertiseActive && !this._isJournalActive) || this._isTransitioning) {
+    if ((!this.isActive && !this._isExpertiseActive && !this._isJournalActive && !this._isCodingCityActive) || this._isTransitioning) {
       return;
     }
-    const wasInUpperSection = this._isExpertiseActive || this._isJournalActive;
+    const wasInUpperSection = this._isExpertiseActive || this._isJournalActive || this._isCodingCityActive;
     this._isTransitioning = true;
     this.isActive = false;
     this._isExpertiseActive = false;
     this._isJournalActive = false;
+    this._isCodingCityActive = false;
     this.scrollLock?.lock();
     this._timeline?.kill();
 
     if (wasInUpperSection) {
       this._finalizeAquariumExitForExpertise();
       this._isExpertiseActive = false;
+      this.popUpBookTransition?.reset();
+      this.codingCityScene?.hide();
       this.journalScene?.hideForOutside();
       this.expertiseScene?.hideForAquarium();
     }
@@ -900,6 +1020,7 @@ export class AboutMuseumScene {
       this.interface03.style.display = 'flex';
       requestAnimationFrame(() => this.interface03.classList.add('is-active'));
     }
+    this.scene03?.resume();
     this.scene03?.restoreFromAquarium();
 
     if (wasInUpperSection) {
@@ -938,15 +1059,18 @@ export class AboutMuseumScene {
    * Synchronized 3.00-second "THE ACE EFFECT" transition from Aquarium About Me
    * into the Electric-Blue Area of Expertise deck.
    */
-  triggerAceEffect() {
+  async triggerAceEffect() {
     if (!this.isActive || this._isExpertiseActive || this._isTransitioning) return;
     this._isTransitioning = true;
     this.scrollLock?.lock();
     this._timeline?.kill();
 
+    const expPromise = this._ensureExpertiseScene();
+
     if (this.reducedMotion || !this.aceCard) {
+      const exp = await expPromise;
       this._finalizeAquariumExitForExpertise();
-      this.expertiseScene?.playEntryFromAce(() => {
+      exp?.playEntryFromAce(() => {
         this._isTransitioning = false;
         this._isExpertiseActive = true;
         this.scrollLock?.unlock();
@@ -1038,9 +1162,10 @@ export class AboutMuseumScene {
       .to(u.uBlueCover, { value: 1.0, duration: 0.28, ease: 'power2.inOut' }, 2.1)
       // 2.40–3.00s: Remove all aquarium elements & deal remaining deck cards in Expertise
       .call(
-        () => {
+        async () => {
           this._finalizeAquariumExitForExpertise();
-          this.expertiseScene?.playEntryFromAce(() => {
+          const exp = await expPromise;
+          exp?.playEntryFromAce(() => {
             this._isTransitioning = false;
             this._isExpertiseActive = true;
             this.scrollLock?.unlock();
@@ -1307,6 +1432,9 @@ export class AboutMuseumScene {
       this.diveCueBtn.removeEventListener('click', this._onDiveCueClick);
     }
 
+    this._detachContextLoss?.();
+    this.popUpBookTransition?.dispose();
+    this.codingCityScene?.dispose();
     this.journalScene?.dispose();
     this.expertiseScene?.dispose();
     this.aceCard?.dispose();

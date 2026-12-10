@@ -195,9 +195,9 @@
 .pond-container {
   position: relative;
   max-width: 1380px;
-  min-height: 112vh;
+  min-height: 112dvh;
   margin: 0 auto;
-  padding: 0 clamp(24px, 6vw, 80px) clamp(80px, 12vh, 140px);
+  padding: 0 clamp(24px, 6vw, 80px) clamp(80px, 12dvh, 140px);
 }
 
 .pond-grid {
@@ -213,7 +213,7 @@
 
 .pond-stats-col {
   grid-column: 1;
-  min-height: calc(100vh - 120px);
+  min-height: calc(100dvh - 120px);
   display: flex;
   align-items: center;
   padding: clamp(20px, 3vw, 40px) 0;
@@ -639,7 +639,7 @@
   }
 
   .pond-container {
-    min-height: 120vh;
+    min-height: 120dvh;
   }
 }
 
