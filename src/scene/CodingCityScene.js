@@ -165,8 +165,15 @@ function createTurquoiseWaterMaterial() {
 }
 
 export class CodingCityScene {
-  constructor({ onReturnToJournal, onReturnHome, scrollLock, reducedMotion = false } = {}) {
+  constructor({
+    onReturnToJournal,
+    onAdvanceToAchievementFloor,
+    onReturnHome,
+    scrollLock,
+    reducedMotion = false,
+  } = {}) {
     this.onReturnToJournal = onReturnToJournal;
+    this.onAdvanceToAchievementFloor = onAdvanceToAchievementFloor;
     this.onReturnHome = onReturnHome;
     this.scrollLock = scrollLock;
     this.reducedMotion = reducedMotion;
@@ -191,6 +198,7 @@ export class CodingCityScene {
 
     this.brandBtn = document.getElementById('cc-brand');
     this.backJournalBtn = document.getElementById('cc-to-journal');
+    this.nextAchievementBtn = document.getElementById('cc-to-achievement');
     this.liveBadgeEl = document.getElementById('cc-live-badge');
     this.heroProfileNameEl = document.getElementById('cc-hero-profile-name');
     this.expandBtn = document.getElementById('cc-expand-btn');
@@ -244,7 +252,7 @@ export class CodingCityScene {
     this._hoveredGroup = null;
     this._pointerParallax = { x: 0, y: 0, curX: 0, curY: 0 };
     this._dragOrbit = { active: false, moved: false, startX: 0, targetYaw: 0, curYaw: 0 };
-    this._camState = { ...CAMERA_PRESETS.overview };
+    this._camState = this._getResponsiveCameraPreset('overview');
     this._anchorGh = new THREE.Vector3(-3.8, 3.35, -1.2);
     this._anchorLc = new THREE.Vector3(3.8, 3.45, -1.1);
     this._tmpProj = new THREE.Vector3();
@@ -1457,16 +1465,18 @@ export class CodingCityScene {
       });
       this._dragOrbit.targetYaw = 0;
       this._dragOrbit.curYaw = 0;
+      const overviewPreset = this._getResponsiveCameraPreset('overview');
       if (!this.reducedMotion) {
         this._camTween = gsap.to(this._camState, {
-          ...CAMERA_PRESETS.overview,
+          ...overviewPreset,
           duration: 1.08,
           ease: 'power2.out',
         });
       } else {
-        Object.assign(this._camState, CAMERA_PRESETS.overview);
+        Object.assign(this._camState, overviewPreset);
       }
     } else {
+      Object.assign(this._camState, this._getResponsiveCameraPreset('overview'));
       this.section.classList.remove('is-entering-from-book');
       this.scrollLock?.unlock();
     }
@@ -1496,6 +1506,63 @@ export class CodingCityScene {
     }
   }
 
+  _getResponsiveCameraPreset(zone = 'overview') {
+    const base = CAMERA_PRESETS[zone] || CAMERA_PRESETS.overview;
+    const vw = typeof window !== 'undefined' ? Math.max(1, window.innerWidth) : 1440;
+    const vh = typeof window !== 'undefined' ? Math.max(1, window.innerHeight) : 900;
+    const aspect = vw / vh;
+    if (aspect >= 1.15) {
+      return { ...base };
+    }
+    const pullFactor = Math.min(2.12, Math.max(1.0, 1.24 / Math.max(0.42, aspect)));
+    return {
+      ...base,
+      y: Number((base.y * (1 + (pullFactor - 1) * 0.58)).toFixed(2)),
+      z: Number((base.z * pullFactor).toFixed(2)),
+      lookY: zone === 'overview' ? 0.25 : base.lookY,
+    };
+  }
+
+  focusForElevator() {
+    this._camTween?.kill();
+    if (!this.reducedMotion) {
+      this._camTween = gsap.to(this._camState, {
+        x: 0.0,
+        y: 3.1,
+        z: 4.8,
+        lookX: 0,
+        lookY: 1.0,
+        lookZ: -1.4,
+        duration: 0.95,
+        ease: 'power2.inOut',
+      });
+    }
+  }
+
+  hideForNextFloor() {
+    this.isActive = false;
+    this._camTween?.kill();
+    this._stopRenderLoop();
+    this._clearHoverHighlight();
+    this._hideTooltip();
+    this.closeDrawer();
+    this.closeExpandedStats();
+    this.section?.classList.add('is-hidden');
+  }
+
+  restoreFromNextFloor() {
+    if (!this.section) return;
+    Object.assign(this._camState, this._getResponsiveCameraPreset('overview'));
+    this._dragOrbit.targetYaw = 0;
+    this._dragOrbit.curYaw = 0;
+    this.isActive = true;
+    this._enteredAt = performance.now();
+    this.section.classList.remove('is-hidden', 'is-entering-from-book');
+    gsap.set(this.section, { opacity: 1 });
+    this._startRenderLoop();
+    this.scrollLock?.unlock();
+  }
+
   hide() {
     this.isActive = false;
     this._camTween?.kill();
@@ -1507,7 +1574,7 @@ export class CodingCityScene {
     this.section?.classList.remove('is-entering-from-book');
     this.section?.classList.add('is-hidden');
     if (this.section) gsap.set(this.section, { clearProps: 'opacity' });
-    Object.assign(this._camState, CAMERA_PRESETS.overview);
+    Object.assign(this._camState, this._getResponsiveCameraPreset('overview'));
   }
 
   _animateOrSetValue(id, value, { animate = false, prefix = '', suffix = '', unavailable = 'Temporarily unavailable' } = {}) {
@@ -1641,7 +1708,7 @@ export class CodingCityScene {
   }
 
   focusDistrict(zone, { openDrawer = false } = {}) {
-    const preset = CAMERA_PRESETS[zone] || CAMERA_PRESETS.overview;
+    const preset = this._getResponsiveCameraPreset(zone);
     this.activeDistrict = zone;
 
     this.section?.querySelectorAll('.cc-dock-tab[data-cc-focus]').forEach((tab) => {
@@ -1688,10 +1755,11 @@ export class CodingCityScene {
     this.drawerEl.classList.remove('is-hidden');
     if (!this.reducedMotion) {
       gsap.fromTo(this.drawerBackdrop, { opacity: 0 }, { opacity: 1, duration: 0.25 });
+      const isMobileSheet = window.innerWidth <= 767;
       gsap.fromTo(
         this.drawerEl,
-        { x: 36, opacity: 0 },
-        { x: 0, opacity: 1, duration: 0.34, ease: 'power3.out', clearProps: 'transform' }
+        isMobileSheet ? { y: 48, x: 0, opacity: 0 } : { x: 36, y: 0, opacity: 0 },
+        { x: 0, y: 0, opacity: 1, duration: 0.34, ease: 'power3.out', clearProps: 'transform' }
       );
     }
   }
@@ -2009,6 +2077,10 @@ export class CodingCityScene {
       if (this.isActive) this.onReturnToJournal?.();
     });
 
+    this.nextAchievementBtn?.addEventListener('click', () => {
+      if (this.isActive) this.onAdvanceToAchievementFloor?.();
+    });
+
     this.pinGhEl?.addEventListener('click', () => this.focusDistrict('github', { openDrawer: true }));
     this.pinLcEl?.addEventListener('click', () => this.focusDistrict('leetcode', { openDrawer: true }));
     this.compactGhCard?.addEventListener('click', () => this.focusDistrict('github', { openDrawer: true }));
@@ -2096,6 +2168,8 @@ export class CodingCityScene {
         this._lastWheelMs = now;
         if (e.deltaY < -36 && gap > 140) {
           this.onReturnToJournal?.();
+        } else if (e.deltaY > 42 && gap > 140) {
+          this.onAdvanceToAchievementFloor?.();
         }
       },
       { passive: true }
@@ -2108,6 +2182,9 @@ export class CodingCityScene {
       this.renderer.setSize(w, h, false);
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
+      if (!this._camTween?.isActive()) {
+        Object.assign(this._camState, this._getResponsiveCameraPreset(this.activeDistrict));
+      }
     });
   }
 

@@ -198,9 +198,13 @@ export class AquariumFishManager {
     this.onAssetMissing = onAssetMissing;
     this.onAssetLoaded = onAssetLoaded;
     this.isMobile = isMobile;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+    const isTablet = !isMobile && vw <= 1023;
     this.activeRoster = isMobile
       ? AQUARIUM_FISH_ROSTER.filter((_, idx) => [0, 2, 5, 6].includes(idx))
-      : AQUARIUM_FISH_ROSTER;
+      : isTablet
+        ? AQUARIUM_FISH_ROSTER.filter((_, idx) => [0, 1, 2, 3, 5, 6].includes(idx))
+        : AQUARIUM_FISH_ROSTER;
 
     this.instances = [];
     this.mixers = [];

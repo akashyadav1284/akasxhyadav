@@ -4,8 +4,10 @@ import './styles/aboutMuseum.css';
 import './styles/expertise.css';
 import './styles/projectJournal.css';
 import './styles/codingCity.css';
+import './styles/achievementFloor.css';
 import { AnimationStates, AnimationStateManager } from './core/AnimationState.js';
 import { ScrollLockController } from './core/ScrollLockController.js';
+import { PortfolioNavigator } from './utils/PortfolioNavigator.js';
 import { getResponsiveConfig } from './core/ResponsiveConfig.js';
 import { loadPortraitAssets, MissingAssetsError } from './assets/PortraitAssetLoader.js';
 import { CursorTracker } from './controls/CursorTracker.js';
@@ -49,6 +51,8 @@ function easeInOutCubic(t) {
 const previewSection = new URLSearchParams(window.location.search).get('section');
 const isDeepLinkCodingCity =
   window.location.hash === '#coding-city' || previewSection === 'coding-city';
+const isDeepLinkAchievementFloor =
+  window.location.hash === '#achievement-floor' || previewSection === 'achievement-floor';
 const isDeepLinkProjectJournal =
   window.location.hash === '#project-journal' || previewSection === 'project-journal';
 
@@ -97,6 +101,11 @@ async function launchInterface03Direct({
         reducedMotion: config.reducedMotion,
       });
       aboutScene.preload();
+      window.__portfolioNav = new PortfolioNavigator({
+        interface03: scene03,
+        aboutMuseum: aboutScene,
+        scrollLock,
+      });
     }
   } catch (err) {
     scrollLock.unlock();
@@ -108,7 +117,7 @@ async function launchInterface03Direct({
 }
 
 async function bootstrap() {
-  if (isDeepLinkCodingCity || isDeepLinkProjectJournal) {
+  if (isDeepLinkCodingCity || isDeepLinkProjectJournal || isDeepLinkAchievementFloor) {
     return;
   }
 
@@ -562,6 +571,11 @@ function initPhase03Trigger(interface02, beamScene, cleanupParallax) {
           reducedMotion: config.reducedMotion,
         });
         aboutScene.preload();
+        window.__portfolioNav = new PortfolioNavigator({
+          interface03: scene03,
+          aboutMuseum: aboutScene,
+          scrollLock,
+        });
       }
     } finally {
       scrollLock.unlock();
@@ -610,14 +624,50 @@ function initPhase03Trigger(interface02, beamScene, cleanupParallax) {
 
 // Optional direct deep-link previews when explicitly navigated via hash/query
 async function initDeepLinks() {
-  if (isDeepLinkCodingCity) {
+  if (isDeepLinkAchievementFloor || isDeepLinkCodingCity) {
     skipIntroBtn?.classList.add('is-hidden');
-    const { CodingCityScene } = await import('./scene/CodingCityScene.js');
-    const previewCity = new CodingCityScene({
+    const stage01 = document.getElementById('identity-stage');
+    if (stage01) stage01.style.display = 'none';
+    const [
+      { CodingCityScene },
+      { AchievementFloorScene },
+      { ElevatorTransition },
+    ] = await Promise.all([
+      import('./scene/CodingCityScene.js'),
+      import('./scene/AchievementFloorScene.js'),
+      import('./scene/ElevatorTransition.js'),
+    ]);
+    let isTransitioning = false;
+    let previewCity = null;
+    let previewFloor = null;
+    const elevator = new ElevatorTransition();
+
+    const triggerElevator = (direction) => {
+      if (isTransitioning) return;
+      isTransitioning = true;
+      if (direction === 'reverse') previewCity.preload();
+      elevator.playTransition({
+        direction,
+        codingCityScene: previewCity,
+        achievementScene: previewFloor,
+        scrollLock,
+        reducedMotion: config.reducedMotion,
+        onComplete: () => {
+          isTransitioning = false;
+        },
+      });
+    };
+
+    previewCity = new CodingCityScene({
       onReturnToJournal: () => {
-        previewCity.hide();
-        window.location.href = '/';
+        if (isDeepLinkAchievementFloor) {
+          window.location.href = '/?section=project-journal';
+        } else {
+          previewCity.hide();
+          window.location.href = '/';
+        }
       },
+      onAdvanceToAchievementFloor: () => triggerElevator('forward'),
       onReturnHome: () => {
         previewCity.hide();
         window.location.href = '/';
@@ -625,24 +675,63 @@ async function initDeepLinks() {
       scrollLock,
       reducedMotion: config.reducedMotion,
     });
-    previewCity.show();
+
+    previewFloor = new AchievementFloorScene({
+      onReturnToCity: () => triggerElevator('reverse'),
+      onReturnHome: () => {
+        window.location.href = '/';
+      },
+      scrollLock,
+      reducedMotion: config.reducedMotion,
+    });
+
+    if (isDeepLinkAchievementFloor) {
+      previewFloor.show({ immediate: true });
+    } else {
+      previewCity.show({ immediate: true });
+      previewFloor.preload();
+    }
     scrollLock.unlock();
   } else if (isDeepLinkProjectJournal) {
     skipIntroBtn?.classList.add('is-hidden');
+    const stage01 = document.getElementById('identity-stage');
+    if (stage01) stage01.style.display = 'none';
     const [
       { CodingCityScene },
       { ProjectJournalScene },
       { PopUpBookTransition, runJournalToCodingCityTransition },
+      { AchievementFloorScene },
+      { ElevatorTransition },
     ] = await Promise.all([
       import('./scene/CodingCityScene.js'),
       import('./scene/ProjectJournalScene.js'),
       import('./scene/PopUpBookTransition.js'),
+      import('./scene/AchievementFloorScene.js'),
+      import('./scene/ElevatorTransition.js'),
     ]);
 
     const previewPopUp = new PopUpBookTransition();
+    const elevator = new ElevatorTransition();
     let previewCity = null;
     let previewJournal = null;
+    let previewFloor = null;
     let isTransitioning = false;
+
+    const triggerElevator = (direction) => {
+      if (isTransitioning) return;
+      isTransitioning = true;
+      if (direction === 'reverse') previewCity.preload();
+      elevator.playTransition({
+        direction,
+        codingCityScene: previewCity,
+        achievementScene: previewFloor,
+        scrollLock,
+        reducedMotion: config.reducedMotion,
+        onComplete: () => {
+          isTransitioning = false;
+        },
+      });
+    };
 
     previewCity = new CodingCityScene({
       onReturnToJournal: () => {
@@ -651,6 +740,16 @@ async function initDeepLinks() {
         previewCity.hide();
         previewJournal?.restoreFromNextSection();
       },
+      onAdvanceToAchievementFloor: () => triggerElevator('forward'),
+      onReturnHome: () => {
+        window.location.href = '/';
+      },
+      scrollLock,
+      reducedMotion: config.reducedMotion,
+    });
+
+    previewFloor = new AchievementFloorScene({
+      onReturnToCity: () => triggerElevator('reverse'),
       onReturnHome: () => {
         window.location.href = '/';
       },

@@ -518,13 +518,17 @@
 }
 
 /* ==========================================================================
-   RESPONSIVE TABLET & MOBILE
+   RESPONSIVE TABLET & MOBILE SWIPEABLE CAROUSEL (< 1024px)
    ========================================================================== */
 
-@media (max-width: 900px) {
+.exp-carousel-bar {
+  display: none;
+}
+
+@media (max-width: 1023px) {
   .exp-scroll-track {
     height: auto;
-    min-height: 180dvh;
+    min-height: 100dvh;
   }
 
   .exp-pin-stage {
@@ -533,8 +537,10 @@
     height: auto;
     min-height: 100vh;
     min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
     overflow: visible;
-    padding-bottom: 10vh;
+    padding-bottom: max(36px, calc(env(safe-area-inset-bottom) + 22px));
   }
 
   .exp-headline-wrap {
@@ -542,11 +548,12 @@
     top: auto;
     left: auto;
     right: auto;
-    margin: 12px auto 32px;
+    margin: 10px auto 22px;
+    padding: 0 16px;
   }
 
   .exp-headline {
-    font-size: clamp(2.8rem, 12vw, 4.6rem);
+    font-size: clamp(2.5rem, 10vw, 4.4rem);
   }
 
   .exp-title-right {
@@ -561,20 +568,34 @@
     position: relative;
     inset: auto;
     height: auto;
-    padding: 0 20px;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    padding: 8px clamp(18px, 6vw, 48px) 18px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+    overflow-x: auto;
+    overflow-y: visible;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
     pointer-events: auto;
+    touch-action: pan-x pan-y;
+  }
+
+  .exp-cards-stage::-webkit-scrollbar {
+    display: none;
   }
 
   .exp-card {
     position: relative;
     left: auto;
     top: auto;
-    width: 100%;
-    max-width: 300px;
-    margin: 0 auto;
+    flex: 0 0 min(44vw, 310px);
+    width: min(44vw, 310px);
+    max-width: 310px;
+    margin: 0;
+    scroll-snap-align: center;
+    cursor: pointer;
   }
 
   .exp-front-content {
@@ -610,20 +631,108 @@
   .exp-skill-name {
     font-size: 0.82rem;
   }
-}
 
-@media (max-width: 580px) {
-  .exp-cards-stage {
-    grid-template-columns: 1fr;
-    gap: 22px;
+  .exp-carousel-bar {
+    position: relative;
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 0 16px;
   }
 
-  .exp-card {
-    max-width: 310px;
+  .exp-car-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(10px);
+  }
+
+  .exp-car-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .exp-car-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .exp-car-dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.36);
+    cursor: pointer;
+    transition: width 0.22s ease, background-color 0.22s ease;
+  }
+
+  .exp-car-dot.is-active {
+    width: 20px;
+    background: #ffffff;
+  }
+
+  .exp-car-hint {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.78);
+    text-align: center;
+  }
+}
+
+@media (max-width: 767px) {
+  .exp-nav {
+    padding: max(14px, env(safe-area-inset-top)) 16px 10px;
   }
 
   .exp-nav-center {
     display: none;
+  }
+
+  .exp-card {
+    flex: 0 0 min(78vw, 310px);
+    width: min(78vw, 310px);
+  }
+}
+
+@media (max-width: 480px) {
+  .exp-headline {
+    font-size: clamp(2rem, 11vw, 3rem);
+    margin-bottom: 4px;
+  }
+
+  .exp-card {
+    flex: 0 0 min(84vw, 292px);
+    width: min(84vw, 292px);
+  }
+
+  .exp-front-content {
+    padding: 14px;
+  }
+
+  .exp-nav-btn {
+    padding: 7px 11px;
+    font-size: 10px;
   }
 }
 

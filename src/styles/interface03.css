@@ -264,8 +264,10 @@
 }
 
 .i3-scroll-hint {
-  color: rgba(228, 228, 231, 0.7);
+  color: rgba(228, 228, 231, 0.78);
   letter-spacing: 0.22em;
+  pointer-events: auto;
+  cursor: pointer;
   animation: i3ScrollBob 2.2s ease-in-out infinite;
 }
 
@@ -289,13 +291,81 @@
   color: #ffffff;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1439px) {
+  .i3-side-left {
+    max-width: 20rem;
+  }
+}
+
+@media (max-width: 1023px) {
+  .i3-nav-links {
+    gap: 1.25rem;
+    font-size: 0.68rem;
+  }
+
+  .i3-side-left {
+    top: 22%;
+    max-width: 18rem;
+  }
+
+  .i3-side-right {
+    top: 22%;
+  }
+}
+
+@media (max-width: 767px) {
+  .i3-nav {
+    padding: max(1rem, env(safe-area-inset-top)) 1.25rem 0.75rem;
+  }
+
   .i3-nav-links,
-  .i3-side-right,
-  .i3-scroll-hint {
+  .i3-side-right {
     display: none;
   }
+
   .i3-side-left {
-    top: 16%;
+    top: max(76px, calc(env(safe-area-inset-top) + 60px));
+    left: 1.25rem;
+    right: 1.25rem;
+    max-width: min(22rem, calc(100vw - 2.5rem));
+  }
+
+  .i3-bottom-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0 1.25rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .i3-scroll-hint {
+    align-self: center;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(14, 14, 18, 0.65);
+    backdrop-filter: blur(8px);
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+  }
+
+  .i3-socials {
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .i3-name {
+    font-size: clamp(1.65rem, 8.5vw, 2.2rem);
+  }
+
+  .i3-quote {
+    font-size: 0.72rem;
+    line-height: 1.5;
+  }
+
+  .i3-resume-btn {
+    padding: 0.4rem 0.85rem;
+    font-size: 0.62rem;
   }
 }

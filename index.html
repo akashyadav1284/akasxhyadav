@@ -61,6 +61,7 @@
             </button>
             <a class="fallback-link" href="?section=project-journal">04 · Project Journal</a>
             <a class="fallback-link" href="?section=coding-city">05 · Coding City</a>
+            <a class="fallback-link" href="?section=achievement-floor">06 · Achievement Floor</a>
           </div>
           <div class="fallback-profiles">
             <a href="https://github.com/akashyadav1284" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -151,13 +152,15 @@
         <header class="i3-nav">
           <a href="#home" class="i3-monogram">AY.</a>
           <nav class="i3-nav-links" aria-label="Portfolio sections">
-            <a href="#home" class="is-active">Home</a>
-            <a href="#about">About</a>
-            <a href="#skills">Skills</a>
-            <a href="#projects">Projects</a>
-            <a href="#contact">Contact</a>
+            <a href="#home" data-nav-target="home" class="is-active">Home</a>
+            <a href="#about" data-nav-target="about">About</a>
+            <a href="#skills" data-nav-target="skills">Skills</a>
+            <a href="#projects" data-nav-target="projects">Projects</a>
+            <a href="#coding" data-nav-target="coding">Coding Profiles</a>
+            <a href="#achievements" data-nav-target="achievements">Achievements</a>
+            <a href="#contact" data-nav-target="contact">Contact</a>
           </nav>
-          <a href="#resume" class="i3-resume-btn">
+          <a href="/?section=achievement-floor" class="i3-resume-btn" data-nav-target="achievements">
             <span>Resume</span>
             <span aria-hidden="true">↗</span>
           </a>
@@ -190,8 +193,8 @@
           </div>
           <span class="i3-scroll-hint">SCROLL TO EXPLORE ↓</span>
           <div class="i3-socials">
-            <a href="https://github.com/akashyadav" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-            <a href="https://linkedin.com/in/akashyadav" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+            <a href="https://github.com/akashyadav1284" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <a href="https://www.linkedin.com/in/akashyadav1284/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
           </div>
         </footer>
       </div>
@@ -319,17 +322,17 @@
               <p class="pond-bio" data-pour-item>Building ideas into experiences.</p>
 
               <nav class="pond-links" data-pour-item aria-label="Profile Links">
-                <a href="https://github.com/akashyadav" target="_blank" rel="noopener noreferrer" class="pond-pill">
+                <a href="https://github.com/akashyadav1284" target="_blank" rel="noopener noreferrer" class="pond-pill">
                   <span>GitHub</span><span class="pill-arrow" aria-hidden="true">↗</span>
                 </a>
-                <a href="https://linkedin.com/in/akashyadav" target="_blank" rel="noopener noreferrer" class="pond-pill">
+                <a href="https://www.linkedin.com/in/akashyadav1284/" target="_blank" rel="noopener noreferrer" class="pond-pill">
                   <span>LinkedIn</span><span class="pill-arrow" aria-hidden="true">↗</span>
                 </a>
-                <a href="https://leetcode.com/" target="_blank" rel="noopener noreferrer" class="pond-pill">
+                <a href="https://leetcode.com/u/akashyadav1284/" target="_blank" rel="noopener noreferrer" class="pond-pill">
                   <span>LeetCode</span><span class="pill-arrow" aria-hidden="true">↗</span>
                 </a>
-                <a href="#resume" class="pond-pill pond-pill--accent">
-                  <span>Resume</span><span class="pill-arrow" aria-hidden="true">↗</span>
+                <a href="/?section=achievement-floor" class="pond-pill pond-pill--accent" data-nav-target="achievements">
+                  <span>Achievements</span><span class="pill-arrow" aria-hidden="true">↗</span>
                 </a>
               </nav>
 
@@ -879,6 +882,21 @@
                 </div>
               </article>
             </div>
+
+            <!-- Mobile / Tablet Swipeable Carousel Controls (< 1024px) -->
+            <div id="exp-carousel-bar" class="exp-carousel-bar" aria-label="Expertise Carousel Controls">
+              <div class="exp-car-row">
+                <button id="exp-car-prev" class="exp-car-btn" type="button" aria-label="Previous expertise card">←</button>
+                <div class="exp-car-dots" role="tablist" aria-label="Select expertise card">
+                  <button class="exp-car-dot is-active" type="button" data-exp-dot="0" aria-label="Card 01 Full-Stack" aria-selected="true"></button>
+                  <button class="exp-car-dot" type="button" data-exp-dot="1" aria-label="Card 02 Mobile &amp; Data" aria-selected="false"></button>
+                  <button class="exp-car-dot" type="button" data-exp-dot="2" aria-label="Card 03 Cloud &amp; Systems" aria-selected="false"></button>
+                  <button class="exp-car-dot" type="button" data-exp-dot="3" aria-label="Card 04 Tools &amp; Engineering" aria-selected="false"></button>
+                </div>
+                <button id="exp-car-next" class="exp-car-btn" type="button" aria-label="Next expertise card">→</button>
+              </div>
+              <span class="exp-car-hint">SWIPE CARDS · TAP ANY CARD TO FLIP</span>
+            </div>
           </div>
       </div>
     </section>
@@ -1021,6 +1039,9 @@
           <button id="cc-to-journal" class="cc-nav-btn" type="button">
             ↑ PROJECT JOURNAL
           </button>
+          <button id="cc-to-achievement" class="cc-nav-btn" type="button">
+            ACHIEVEMENT FLOOR ↓
+          </button>
         </div>
       </header>
 
@@ -1102,6 +1123,7 @@
         aria-modal="true"
         aria-labelledby="cc-drawer-title"
       >
+        <div class="cc-sheet-handle" aria-hidden="true"></div>
         <div class="cc-drawer-header">
           <div>
             <span id="cc-drawer-eyebrow" class="cc-drawer-eyebrow">DISTRICT DOSSIER</span>
@@ -1147,6 +1169,202 @@
             </div>
           </div>
           <div id="cc-expand-grid" class="cc-expand-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ELEVATOR LOBBY TRANSITION (05 / CODING CITY <-> 06 / ACHIEVEMENT FLOOR) -->
+    <div id="elevator-transition" class="elv-transition is-hidden" aria-hidden="true">
+      <div class="elv-sconce elv-sconce--left"></div>
+      <div class="elv-sconce elv-sconce--right"></div>
+      <div id="elv-portal-frame" class="elv-portal-frame"></div>
+      <div id="elv-door-left" class="elv-door elv-door--left">
+        <div class="elv-door-recess"></div>
+        <div class="elv-door-trim"></div>
+      </div>
+      <div id="elv-door-right" class="elv-door elv-door--right">
+        <div class="elv-door-recess"></div>
+        <div class="elv-door-trim"></div>
+      </div>
+      <div class="elv-dial-plate">
+        <span id="elv-chime-dot" class="elv-chime-dot"></span>
+        <span id="elv-dir-arrow" class="elv-dir-arrow">▲</span>
+        <div class="elv-digit-viewport">
+          <span id="elv-floor-num" class="elv-floor-num">05</span>
+        </div>
+        <span class="elv-floor-sep">/</span>
+        <span id="elv-floor-name" class="elv-floor-name">CODING CITY</span>
+      </div>
+    </div>
+
+    <!-- PHASE 08: 06 / ACHIEVEMENT FLOOR — ELEVATOR GALLERY & JELLY SCROLL EXHIBITION -->
+    <section
+      id="achievement-floor"
+      class="af-section is-hidden"
+      data-floor="academics"
+      aria-label="06 / Achievement Floor — Interactive Elevator Archive"
+    >
+      <!-- WebGL Curved Surface Jelly Scroll Canvas -->
+      <canvas id="af-jelly-canvas" class="af-jelly-canvas" aria-hidden="true"></canvas>
+
+      <!-- Animated Architectural Spotlights & Ambient Floor Wash -->
+      <div id="af-ambient-layer" class="af-ambient-layer" aria-hidden="true">
+        <div class="af-spotlight af-spotlight--a"></div>
+        <div class="af-spotlight af-spotlight--b"></div>
+      </div>
+
+      <!-- Brushed-Metal In-Floor Elevator Cab Doors (used during 01-05 floor transfers) -->
+      <div id="af-floor-doors" class="af-floor-doors is-open" aria-hidden="true">
+        <div class="elv-sconce elv-sconce--left"></div>
+        <div class="elv-sconce elv-sconce--right"></div>
+        <div id="af-cab-shell" class="af-cab-shell">
+          <div id="af-cab-door-left" class="elv-door elv-door--left">
+            <div class="elv-door-recess"></div>
+            <div class="elv-door-trim"></div>
+          </div>
+          <div id="af-cab-door-right" class="elv-door elv-door--right">
+            <div class="elv-door-recess"></div>
+            <div class="elv-door-trim"></div>
+          </div>
+        </div>
+        <div class="af-cab-indicator" role="status" aria-live="polite">
+          <span class="af-cab-led-dot"></span>
+          <span id="af-cab-arrow" class="af-cab-arrow">▲</span>
+          <div class="af-cab-digit-window">
+            <span id="af-cab-floor-num" class="af-cab-floor-num">01</span>
+          </div>
+          <span class="af-cab-sep">·</span>
+          <span id="af-cab-floor-name" class="af-cab-floor-name">ACADEMICS</span>
+        </div>
+      </div>
+
+      <header class="af-topbar">
+        <div class="af-topbar-left">
+          <a href="#home" id="af-brand" class="af-brand" aria-label="Return to Hero">AY</a>
+          <span class="af-floor-tag">06 / ACHIEVEMENT FLOOR</span>
+          <span id="af-active-floor-pill" class="af-active-floor-pill">FL 01 · ACADEMICS</span>
+        </div>
+
+        <div class="af-topbar-right">
+          <button
+            id="af-sound-btn"
+            class="af-sound-btn"
+            type="button"
+            aria-pressed="false"
+            title="Toggle optional elevator arrival chime"
+          >
+            <span class="af-sound-icon" aria-hidden="true">♪</span>
+            <span id="af-sound-label">Chime: Off</span>
+          </button>
+          <span id="af-visible-count" class="af-exhibit-pill">03 EXHIBITS</span>
+          <button id="af-to-city" class="af-nav-btn" type="button">
+            ↑ CODING CITY
+          </button>
+        </div>
+      </header>
+
+      <div id="af-scroll-stage" class="af-scroll-stage">
+        <div class="af-lobby-grid">
+          <!-- Physical Illuminated Elevator Floor Control Console -->
+          <aside class="af-elevator-panel" aria-label="Elevator Floor Selection Panel">
+            <div class="af-panel-bezel">
+              <div class="af-led-housing">
+                <div class="af-led-top-row">
+                  <span class="af-led-eyebrow">ELEVATOR CAR · LOBBY 06</span>
+                  <span id="af-panel-arrow" class="af-panel-arrow" aria-hidden="true">●</span>
+                </div>
+                <div class="af-led-display">
+                  <div class="af-led-digits">
+                    <span id="af-panel-floor-num" class="af-panel-floor-num">01</span>
+                  </div>
+                  <div class="af-led-meta">
+                    <strong id="af-panel-floor-title">Academics</strong>
+                    <span id="af-panel-floor-sub">03 verified frames</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="af-buttons-label">SELECT FLOOR LEVEL</div>
+              <nav id="af-floor-buttons" class="af-floor-buttons" aria-label="Floor Directory"></nav>
+
+              <div class="af-panel-foot">
+                <span>14 VERIFIED ARCHIVAL ORIGINALS</span>
+                <button id="af-scroll-top" class="af-top-link" type="button">TOP ↑</button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Main Floor Exhibition Wing -->
+          <main class="af-exhibition-main">
+            <div class="af-floor-banner" id="af-floor-banner">
+              <div class="af-banner-copy">
+                <span id="af-banner-eyebrow" class="af-banner-eyebrow">FLOOR 01 · ACADEMIC FOUNDATION</span>
+                <h2 id="af-banner-title" class="af-banner-title">Academics</h2>
+                <p id="af-banner-tagline" class="af-banner-tagline">
+                  National Engineering Qualification &amp; Verified CS Coursework
+                </p>
+                <p id="af-banner-desc" class="af-banner-desc">
+                  IIT JEE (Advanced) 2025 qualification paired with graded, proctored academic coursework.
+                </p>
+              </div>
+              <div class="af-banner-meta">
+                <div class="af-scroll-cue">
+                  <span>SCROLL FOR JELLY DEPTH</span>
+                  <span class="af-scroll-bar" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
+
+            <div id="af-cards-grid" class="af-cards-grid" aria-live="polite"></div>
+          </main>
+        </div>
+      </div>
+
+      <!-- Fullscreen Credential Lightbox Modal -->
+      <div
+        id="af-modal"
+        class="af-modal is-hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="af-modal-title"
+      >
+        <div id="af-modal-backdrop" class="af-modal-backdrop"></div>
+        <div class="af-modal-dialog">
+          <button id="af-modal-close" class="af-modal-close" type="button" aria-label="Close credential preview">
+            ✕
+          </button>
+          <div class="af-modal-layout">
+            <div class="af-modal-preview">
+              <img id="af-modal-thumb" src="" alt="" />
+            </div>
+            <div class="af-modal-content">
+              <div class="af-modal-head-badges">
+                <span id="af-modal-category" class="af-card-category">FLOOR 01</span>
+                <span id="af-modal-badge" class="af-card-badge">Verified</span>
+              </div>
+              <h3 id="af-modal-title" class="af-modal-title">Title</h3>
+              <p id="af-modal-meta" class="af-modal-meta">Issuer · Date</p>
+              <p id="af-modal-id" class="af-modal-id"></p>
+              <p id="af-modal-summary" class="af-modal-summary"></p>
+              <ul id="af-modal-highlights" class="af-modal-highlights"></ul>
+              <div id="af-modal-tags" class="af-modal-tags"></div>
+              <div class="af-modal-actions">
+                <a
+                  id="af-modal-original"
+                  class="af-original-link"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open Original Document ↗
+                </a>
+                <div class="af-modal-pager">
+                  <button id="af-modal-prev" type="button">← Prev</button>
+                  <button id="af-modal-next" type="button">Next →</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

@@ -170,6 +170,7 @@ export class AboutMuseumScene {
         if (!this.codingCityScene) {
           this.codingCityScene = new CodingCityScene({
             onReturnToJournal: () => this.returnFromCodingCity(),
+            onAdvanceToAchievementFloor: () => this.enterAchievementFloorFromCity(),
             onReturnHome: () => this.exitToHero(),
             scrollLock: this.scrollLock,
             reducedMotion: this.reducedMotion,
@@ -187,6 +188,32 @@ export class AboutMuseumScene {
       });
     }
     return this._cityStagePromise;
+  }
+
+  async _ensureAchievementFloorStage() {
+    if (!this._achievementFloorPromise) {
+      this._achievementFloorPromise = Promise.all([
+        import('./AchievementFloorScene.js'),
+        import('./ElevatorTransition.js'),
+      ]).then(([{ AchievementFloorScene }, { ElevatorTransition }]) => {
+        if (!this.achievementFloorScene) {
+          this.achievementFloorScene = new AchievementFloorScene({
+            onReturnToCity: () => this.returnFromAchievementFloor(),
+            onReturnHome: () => this.exitToHero(),
+            scrollLock: this.scrollLock,
+            reducedMotion: this.reducedMotion,
+          });
+        }
+        if (!this.elevatorTransition) {
+          this.elevatorTransition = new ElevatorTransition();
+        }
+        return {
+          achievementScene: this.achievementFloorScene,
+          elevatorTransition: this.elevatorTransition,
+        };
+      });
+    }
+    return this._achievementFloorPromise;
   }
 
   _initWebGL() {
@@ -619,6 +646,12 @@ export class AboutMuseumScene {
       this.diveCueBtn.style.cursor = 'pointer';
       this.diveCueBtn.addEventListener('click', this._onDiveCueClick);
     }
+
+    this.i3ScrollHintBtn = this.interface03?.querySelector('.i3-scroll-hint');
+    this._onI3HintClick = () => {
+      if (this._canEnterFromHero()) this.enterFromHero();
+    };
+    this.i3ScrollHintBtn?.addEventListener('click', this._onI3HintClick);
   }
 
   _handleResize() {
@@ -973,6 +1006,7 @@ export class AboutMuseumScene {
         reducedMotion: this.reducedMotion,
         onComplete: () => {
           this._isTransitioning = false;
+          this._ensureAchievementFloorStage().then(({ achievementScene }) => achievementScene?.preload());
         },
       });
     } catch {
@@ -993,22 +1027,161 @@ export class AboutMuseumScene {
     this.scrollLock?.unlock();
   }
 
+  async enterAchievementFloorFromCity() {
+    if (this._isTransitioning || !this._isCodingCityActive) return;
+    this._isTransitioning = true;
+    this._isCodingCityActive = false;
+    this._isAchievementActive = true;
+    this.scrollLock?.lock();
+
+    try {
+      const { achievementScene, elevatorTransition } = await this._ensureAchievementFloorStage();
+      elevatorTransition.playTransition({
+        direction: 'forward',
+        codingCityScene: this.codingCityScene,
+        achievementScene,
+        scrollLock: this.scrollLock,
+        reducedMotion: this.reducedMotion,
+        onComplete: () => {
+          this._isTransitioning = false;
+        },
+      });
+    } catch {
+      this._isTransitioning = false;
+      this.scrollLock?.unlock();
+    }
+  }
+
+  async returnFromAchievementFloor() {
+    if (this._isTransitioning || !this._isAchievementActive) return;
+    this._isTransitioning = true;
+    this._isAchievementActive = false;
+    this._isCodingCityActive = true;
+    this.scrollLock?.lock();
+
+    try {
+      const { achievementScene, elevatorTransition } = await this._ensureAchievementFloorStage();
+      elevatorTransition.playTransition({
+        direction: 'reverse',
+        codingCityScene: this.codingCityScene,
+        achievementScene,
+        scrollLock: this.scrollLock,
+        reducedMotion: this.reducedMotion,
+        onComplete: () => {
+          this._isTransitioning = false;
+        },
+      });
+    } catch {
+      this._isTransitioning = false;
+      this.scrollLock?.unlock();
+    }
+  }
+
+  showAboutOnly() {
+    this.expertiseScene?.hideForAquarium?.();
+    this.journalScene?.section?.classList.add('is-hidden');
+    if (this.journalScene) this.journalScene.isActive = false;
+    this.codingCityScene?.hide?.({ immediate: true });
+    this.achievementFloorScene?.hide?.({ immediate: true });
+    this._isExpertiseActive = false;
+    this._isJournalActive = false;
+    this._isCodingCityActive = false;
+    this._isAchievementActive = false;
+    if (!this.isActive) {
+      this.enterFromHero();
+    } else {
+      this.aboutSection?.classList.remove('is-hidden');
+      this.aboutSection?.classList.add('is-active', 'is-settled', 'is-ui-visible');
+      this._startRenderLoop?.();
+    }
+  }
+
+  async jumpToExpertise() {
+    this.journalScene?.section?.classList.add('is-hidden');
+    if (this.journalScene) this.journalScene.isActive = false;
+    this.codingCityScene?.hide?.({ immediate: true });
+    this.achievementFloorScene?.hide?.({ immediate: true });
+    this.aboutSection?.classList.add('is-hidden');
+    this.isActive = false;
+    this._isJournalActive = false;
+    this._isCodingCityActive = false;
+    this._isAchievementActive = false;
+    this._isExpertiseActive = true;
+    const exp = await this._ensureExpertiseScene?.();
+    if (exp?.section) {
+      exp.section.classList.remove('is-hidden', 'is-entering');
+      exp.isActive = true;
+      exp.activate();
+    }
+  }
+
+  async jumpToProjects() {
+    this.expertiseScene?.hideForAquarium?.();
+    this.codingCityScene?.hide?.({ immediate: true });
+    this.achievementFloorScene?.hide?.({ immediate: true });
+    this.aboutSection?.classList.add('is-hidden');
+    this.isActive = false;
+    this._isExpertiseActive = false;
+    this._isCodingCityActive = false;
+    this._isAchievementActive = false;
+    this._isJournalActive = true;
+    const journal = await this._ensureJournalScene();
+    if (journal) {
+      journal.restoreFromNextSection?.();
+      journal.currentStep = 0;
+      journal._applyImmediateStep?.();
+    }
+  }
+
+  async jumpToCodingCity() {
+    this.expertiseScene?.hideForAquarium?.();
+    this.journalScene?.section?.classList.add('is-hidden');
+    if (this.journalScene) this.journalScene.isActive = false;
+    this.achievementFloorScene?.hide?.({ immediate: true });
+    this.aboutSection?.classList.add('is-hidden');
+    this.isActive = false;
+    this._isExpertiseActive = false;
+    this._isJournalActive = false;
+    this._isAchievementActive = false;
+    this._isCodingCityActive = true;
+    const { codingCityScene } = await this._ensureCodingCityStage();
+    codingCityScene?.show?.({ immediate: true });
+  }
+
+  async jumpToAchievementFloor() {
+    this.expertiseScene?.hideForAquarium?.();
+    this.journalScene?.section?.classList.add('is-hidden');
+    if (this.journalScene) this.journalScene.isActive = false;
+    this.codingCityScene?.hide?.({ immediate: true });
+    this.aboutSection?.classList.add('is-hidden');
+    this.isActive = false;
+    this._isExpertiseActive = false;
+    this._isJournalActive = false;
+    this._isCodingCityActive = false;
+    this._isAchievementActive = true;
+    const { achievementScene } = await this._ensureAchievementFloorStage();
+    achievementScene?.show?.({ immediate: false, fromElevator: false });
+  }
+
   exitToHero() {
-    if ((!this.isActive && !this._isExpertiseActive && !this._isJournalActive && !this._isCodingCityActive) || this._isTransitioning) {
+    if ((!this.isActive && !this._isExpertiseActive && !this._isJournalActive && !this._isCodingCityActive && !this._isAchievementActive) || this._isTransitioning) {
       return;
     }
-    const wasInUpperSection = this._isExpertiseActive || this._isJournalActive || this._isCodingCityActive;
+    const wasInUpperSection = this._isExpertiseActive || this._isJournalActive || this._isCodingCityActive || this._isAchievementActive;
     this._isTransitioning = true;
     this.isActive = false;
     this._isExpertiseActive = false;
     this._isJournalActive = false;
     this._isCodingCityActive = false;
+    this._isAchievementActive = false;
     this.scrollLock?.lock();
     this._timeline?.kill();
 
     if (wasInUpperSection) {
       this._finalizeAquariumExitForExpertise();
       this._isExpertiseActive = false;
+      this.elevatorTransition?.reset();
+      this.achievementFloorScene?.hide({ immediate: true });
       this.popUpBookTransition?.reset();
       this.codingCityScene?.hide();
       this.journalScene?.hideForOutside();
@@ -1430,6 +1603,9 @@ export class AboutMuseumScene {
     }
     if (this.diveCueBtn && this._onDiveCueClick) {
       this.diveCueBtn.removeEventListener('click', this._onDiveCueClick);
+    }
+    if (this.i3ScrollHintBtn && this._onI3HintClick) {
+      this.i3ScrollHintBtn.removeEventListener('click', this._onI3HintClick);
     }
 
     this._detachContextLoss?.();

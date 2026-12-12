@@ -1445,7 +1445,8 @@
 @media (max-width: 780px) {
   .pj-section {
     overflow-y: auto;
-    padding: 76px 16px 96px;
+    padding: max(76px, calc(env(safe-area-inset-top) + 56px)) 16px max(96px, calc(env(safe-area-inset-bottom) + 74px));
+    -webkit-overflow-scrolling: touch;
   }
 
   .pj-canvas,
@@ -1750,6 +1751,40 @@
 
   .pj-mob-polaroids .pj-polaroid {
     scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 420px) {
+  .pj-nav {
+    padding: max(10px, env(safe-area-inset-top)) 10px 10px;
+  }
+
+  .pj-brand {
+    width: 30px;
+    height: 30px;
+    font-size: 10px;
+  }
+
+  .pj-nav-btn,
+  .pj-skip-btn {
+    padding: 6px 8px;
+    font-size: 8.8px;
+    letter-spacing: 0.04em;
+  }
+
+  .pj-controls {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 5px 6px;
+  }
+
+  .pj-ctrl-btn {
+    padding: 6px 9px;
+    font-size: 9px;
+  }
+
+  .pj-mob-cover {
+    padding: 20px 16px;
+    min-height: 310px;
   }
 }
 

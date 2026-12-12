@@ -42,6 +42,9 @@ export class ExpertiseCardsScene {
     this.toAboutBtn = document.getElementById('exp-to-about');
     this.toJournalBtn = document.getElementById('exp-to-journal');
     this.brandLink = this.section?.querySelector('.exp-brand');
+    this.carPrevBtn = document.getElementById('exp-car-prev');
+    this.carNextBtn = document.getElementById('exp-car-next');
+    this.carDots = Array.from(document.querySelectorAll('[data-exp-dot]'));
 
     this.isActive = false;
     this._isAnimatingEntry = false;
@@ -50,8 +53,11 @@ export class ExpertiseCardsScene {
     this._exitTl = null;
     this._mm = null;
     this._initialized = false;
+    this._touchStartX = 0;
     this._touchStartY = 0;
     this._touchActive = false;
+    this._carouselIndex = 0;
+    this._cardFlipStates = this.cards.map(() => true);
     this._atTopSince = 0;
     this._atBottomSince = 0;
     this._restoreCooldownUntil = 0;
@@ -132,13 +138,20 @@ export class ExpertiseCardsScene {
 
     this._onTouchStart = (e) => {
       this._touchActive = Boolean(this.isActive && !this._isAnimatingEntry && !this._isMetamorphosing);
+      this._touchStartX = e.touches[0]?.clientX || 0;
       this._touchStartY = e.touches[0]?.clientY || 0;
     };
 
     this._onTouchMove = (e) => {
       if (!this._touchActive || !this.isActive || this._isAnimatingEntry || this._isMetamorphosing || !this.section) return;
       const now = performance.now();
+      const currentX = e.touches[0]?.clientX || 0;
       const currentY = e.touches[0]?.clientY || 0;
+      const dx = Math.abs(currentX - this._touchStartX);
+      const dy = Math.abs(currentY - this._touchStartY);
+
+      // Preserve horizontal card carousel swiping without accidentally changing portfolio section
+      if (dx > dy + 10) return;
 
       if (
         this.section.scrollTop <= 1 &&
@@ -173,6 +186,68 @@ export class ExpertiseCardsScene {
     this.section?.addEventListener('touchstart', this._onTouchStart, { passive: true });
     this.section?.addEventListener('touchmove', this._onTouchMove, { passive: true });
     window.addEventListener('keydown', this._onKeyDown, { passive: true });
+
+    // Responsive mobile/tablet carousel controls & touch tap-to-flip (< 1024px)
+    this._onCarPrev = () => this._scrollToCarouselCard(this._carouselIndex - 1);
+    this._onCarNext = () => this._scrollToCarouselCard(this._carouselIndex + 1);
+    this.carPrevBtn?.addEventListener('click', this._onCarPrev);
+    this.carNextBtn?.addEventListener('click', this._onCarNext);
+    this.carDots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const idx = Number(dot.dataset.expDot || 0);
+        this._scrollToCarouselCard(idx);
+      });
+    });
+
+    this._onCarouselScroll = () => {
+      if (!this.cardsStage || window.innerWidth >= 1024) return;
+      const stageRect = this.cardsStage.getBoundingClientRect();
+      const centerX = stageRect.left + stageRect.width * 0.5;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      this.cards.forEach((card, idx) => {
+        const r = card.getBoundingClientRect();
+        const dist = Math.abs(r.left + r.width * 0.5 - centerX);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = idx;
+        }
+      });
+      this._updateCarouselDots(bestIdx);
+    };
+    this.cardsStage?.addEventListener('scroll', this._onCarouselScroll, { passive: true });
+
+    this.cards.forEach((card, idx) => {
+      card.addEventListener('click', () => {
+        if (window.innerWidth >= 1024 || !this.isActive || this._isMetamorphosing) return;
+        this._cardFlipStates[idx] = !this._cardFlipStates[idx];
+        const targetRot = this._cardFlipStates[idx] ? 180 : 0;
+        gsap.to(this.cardInners[idx], {
+          rotateY: targetRot,
+          duration: 0.45,
+          ease: 'power2.inOut',
+        });
+      });
+    });
+  }
+
+  _updateCarouselDots(activeIdx) {
+    this._carouselIndex = Math.max(0, Math.min(this.cards.length - 1, activeIdx));
+    this.carDots.forEach((dot, idx) => {
+      const active = idx === this._carouselIndex;
+      dot.classList.toggle('is-active', active);
+      dot.setAttribute('aria-selected', String(active));
+    });
+  }
+
+  _scrollToCarouselCard(targetIdx) {
+    if (!this.cardsStage || this.cards.length === 0) return;
+    const clamped = (targetIdx + this.cards.length) % this.cards.length;
+    const targetCard = this.cards[clamped];
+    if (!targetCard) return;
+    const left = targetCard.offsetLeft - (this.cardsStage.clientWidth - targetCard.clientWidth) * 0.5;
+    this.cardsStage.scrollTo({ left: Math.max(0, left), behavior: this.reducedMotion ? 'auto' : 'smooth' });
+    this._updateCarouselDots(clamped);
   }
 
   _getStageMetrics() {
@@ -222,7 +297,7 @@ export class ExpertiseCardsScene {
     if (this.ribbonPath) {
       gsap.set(this.ribbonPath, { strokeDasharray: 'none', strokeDashoffset: 0, opacity: 1 });
     }
-    if (window.innerWidth >= 901) {
+    if (window.innerWidth >= 1024) {
       gsap.set(this.cards, {
         xPercent: -50,
         yPercent: -50,
@@ -272,7 +347,7 @@ export class ExpertiseCardsScene {
       return;
     }
 
-    const isDesktop = window.innerWidth >= 901;
+    const isDesktop = window.innerWidth >= 1024;
     const totalLen = this.ribbonPath ? this.ribbonPath.getTotalLength() : 2200;
 
     if (isDesktop) {
@@ -389,6 +464,8 @@ export class ExpertiseCardsScene {
       }
     } else {
       gsap.set([this.headlineWrap, this.navEl, this.cards], { opacity: 0, y: 20 });
+      this._cardFlipStates = this.cards.map(() => true);
+      gsap.set(this.cardInners, { rotateY: 180, scale: 1, transformOrigin: '50% 50%' });
       this._entryTl = gsap.timeline({
         onComplete: () => {
           this.section.classList.remove('is-entering');
@@ -595,8 +672,8 @@ export class ExpertiseCardsScene {
     const totalLen = this.ribbonPath ? this.ribbonPath.getTotalLength() : 2200;
     this._mm = gsap.matchMedia();
 
-    // DESKTOP: Sticky stage + single master ScrollTrigger timeline (scrub: 1.0)
-    this._mm.add('(min-width: 901px)', () => {
+    // DESKTOP & LAPTOP (>= 1024px): Sticky stage + single master ScrollTrigger timeline (scrub: 1.0)
+    this._mm.add('(min-width: 1024px)', () => {
       const stackX = [-12, -4, 4, 12];
       const stackRot = [-3.2, -1, 1, 3.2];
 
@@ -763,39 +840,18 @@ export class ExpertiseCardsScene {
       tl.to({}, { duration: 0.15 }, 0.85);
     });
 
-    // TABLET & MOBILE: Single master timeline over responsive 2-col / 1-col grid
-    this._mm.add('(max-width: 900px)', () => {
+    // TABLET & MOBILE (< 1024px): Swipeable cards flipped open immediately for crisp readability & tap-to-flip
+    this._mm.add('(max-width: 1023px)', () => {
       gsap.set([this.headlineWrap, this.ribbonSvg, this.cards], {
         clearProps: 'x,y,xPercent,yPercent,rotation,scale,zIndex,opacity',
       });
-      gsap.set(this.cardInners, { rotateY: 0, scale: 1, transformOrigin: '50% 50%' });
+      this._cardFlipStates = this.cards.map(() => true);
+      gsap.set(this.cardInners, { rotateY: 180, scale: 1, transformOrigin: '50% 50%' });
 
       if (this.ribbonPath) {
         gsap.set(this.ribbonPath, { strokeDasharray: 'none', strokeDashoffset: 0 });
       }
-
-      const mobileTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: this.scrollTrack,
-          scroller: this.section,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.9,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      this.cardInners.forEach((inner, i) => {
-        mobileTl.to(
-          inner,
-          {
-            rotateY: 180,
-            duration: 0.22,
-            ease: 'power2.inOut',
-          },
-          0.08 + i * 0.2
-        );
-      });
+      this._updateCarouselDots(0);
     });
   }
 
